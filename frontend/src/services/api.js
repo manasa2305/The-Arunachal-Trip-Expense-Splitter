@@ -26,10 +26,14 @@ export const api = {
   getTrip: (id) => request(`/trips/${id}`),
   createTrip: (data) => request('/trips', { method: 'POST', body: JSON.stringify(data) }),
 
+  deleteTrip: (id) => request(`/trips/${id}`, { method: 'DELETE' }),
+
   // Participants
   getParticipants: (tripId) => request(`/trips/${tripId}/participants`),
   addParticipant: (tripId, data) =>
     request(`/trips/${tripId}/participants`, { method: 'POST', body: JSON.stringify(data) }),
+  removeParticipant: (tripId, participantId) =>
+    request(`/trips/${tripId}/participants/${participantId}`, { method: 'DELETE' }),
 
   // Expenses
   getExpenses: (tripId) => request(`/trips/${tripId}/expenses`),
@@ -48,4 +52,9 @@ export const api = {
   getSettlementSuggestions: (tripId) => request(`/settlements/${tripId}/suggestions`),
   recordSettlement: (tripId, data) =>
     request(`/settlements/${tripId}`, { method: 'POST', body: JSON.stringify(data) }),
+  recordPayment: (tripId, settlementId, data) =>
+    request(`/settlements/${tripId}/payments/${settlementId}`, { method: 'POST', body: JSON.stringify(data) }),
+
+  // Sample data
+  loadSampleTrip: () => request('/trips/seed-sample', { method: 'POST' }),
 };

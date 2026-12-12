@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { api } from '../services/api';
+import { formatRupees } from '../utils/format';
+
+function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
+  const [recording, setRecording] = useState(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentNote, setPaymentNote] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleRecordSettlement(transfer) {
+    setLoading(true);
+    setError('');
+    try {
+      await api.recordSettlement(tripId, {
+        payer_id: transfer.from_id,
+        receiver_id: transfer.to_id,
+        amount_paise: transfer.amount_paise,
+      });
+      onUpdate();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRecordPayment(settlementId) {
+    if (!paymentAmount || parseFloat(paymentAmount) <= 0) {
+      setError('Enter a valid payment amount');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    try {
+      await api.recordPayment(tripId, settlementId, {
+        amount_paise: Math.round(parseFloat(paymentAmount) * 100),
+        note: paymentNote,
+      });
+      setRecording(null);
+      setPaymentAmount('');
+      setPaymentNote('');
+      onUpdate();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function generateUpiLink(payerName, receiverName, amountPaise) {
+    const amount = (amountPaise / 100).toFixed(2);
+    const note = encodeURIComponent(`Trip settlement: ${payerName} to ${receiverName}`);
+    return `upi://pay?am=${amount}&cu=INR&tn=${note}`;
+  }
+
+  return (
+    <div className="settlement-panel">
+      <h3>Settlement</h3>
+      {error && <div className="error-banner">{error}</div>}
+
+      {suggestions && suggestions.transfers.length > 0 && (
+        <div className="settlement-suggestions card">
+          <h4>Suggested Transfers (Minimum {suggestions.transfer_count})</h4>
+          <p className="settlement-total">
+            Total to settle: {formatRupees(suggestions.total_settled_paise)}
+          </p>
+          <div className="transfer-list">
+            {suggestions.transfers.map((t, idx) => (
+              <div key={idx} className="transfer-card">
+                <div className="transfer-flow">
+                  <span className="transfer-from">{t.from_name}</span>
+                  <span className="transfer-arrow">→</span>
+                  <span className="transfer-to">{t.to_name}</span>
+                </div>
+                <div className="transfer-amount">{formatRupees(t.amount_paise)}</div>
+                <div className="transfer-actions">
+                  <button className="btn btn-primary btn-sm" disabled={loading}
+                    onClick={() => handleRecordSettlement(t)}>
+                    Record Settlement
+                  </button>
+                  <a className="btn btn-secondary btn-sm"
+                    href={generateUpiLink(t.from_name, t.to_name, t.amount_paise)}
+                    target="_blank" rel="noopener noreferrer">
+                    UPI Pay
+                  </a>
+                </div>
+                <p className="upi-note">
+                  UPI link opens your payment app. It does not confirm payment automatically.
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {suggestions && suggestions.transfers.length === 0 && (
+        <div className="card">
+          <div className="empty-state-sm">
+            <p>All settled! No transfers needed.</p>
+          </div>
+        </div>
+      )}
+
+      {settlements && settlements.length > 0 && (
+        <div className="settlement-history card">
+          <h4>Settlement History</h4>
+          {settlements.map(s => (
+            <div key={s.id} className="settlement-record">
+              <div className="settlement-header-row">
+                <div>
+                  <strong>{s.payer_name}</strong> → <strong>{s.receiver_name}</strong>
+                </div>
+                <div className="settlement-amounts">
+                  <span>{formatRupees(s.amount_paise)}</span>
+                  <span className={`badge ${s.status === 'paid' ? 'badge-positive' : s.status === 'partial' ? 'badge-neutral' : 'badge-negative'}`}>
+                    {s.status}
+                  </span>
+                </div>
+              </div>
+
+              {s.remaining_paise > 0 && (
+                <div className="settlement-remaining">
+                  Remaining: {formatRupees(s.remaining_paise)}
+                </div>
+              )}
+
+              {s.payments && s.payments.length > 0 && (
+                <div className="payment-history">
+                  {s.payments.map(p => (
+                    <div key={p.id} className="payment-row">
+                      <span>Paid {formatRupees(p.amount_paise)}</span>
+                      {p.note && <span className="payment-note">{p.note}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {s.status !== 'paid' && (
+                <>
+                  {recording === s.id ? (
+                    <div className="payment-form">
+                      <input className="form-input" type="number" step="0.01" min="0.01"
+                        placeholder="Amount (₹)" value={paymentAmount}
+                        onChange={(e) => setPaymentAmount(e.target.value)} />
+                      <input className="form-input" type="text" placeholder="Note (optional)"
+                        value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} />
+                      <div className="payment-form-actions">
+                        <button className="btn btn-primary btn-sm" disabled={loading}
+                          onClick={() => handleRecordPayment(s.id)}>
+                          {loading ? 'Recording...' : 'Record Payment'}
+                        </button>
+                        <button className="btn btn-secondary btn-sm"
+                          onClick={() => { setRecording(null); setPaymentAmount(''); setPaymentNote(''); }}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button className="btn btn-secondary btn-sm"
+                      onClick={() => setRecording(s.id)}>
+                      Record Partial Payment
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default SettlementPanel;
