@@ -65,6 +65,8 @@ export async function deleteTrip(id) {
     throw err;
   }
 
+  await query('DELETE FROM settlements WHERE trip_id = $1', [id]);
+  await query('DELETE FROM expenses WHERE trip_id = $1', [id]);
   await query('DELETE FROM trips WHERE id = $1', [id]);
   return trip;
 }
