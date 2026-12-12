@@ -1,0 +1,51 @@
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+async function request(endpoint, options = {}) {
+  const url = `${API_BASE}${endpoint}`;
+  const config = {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  };
+
+  const response = await fetch(url, config);
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Request failed' }));
+    throw new Error(error.error || `HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export const api = {
+  // Health
+  health: () => request('/health'),
+
+  // Trips
+  getTrips: () => request('/trips'),
+  getTrip: (id) => request(`/trips/${id}`),
+  createTrip: (data) => request('/trips', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Participants
+  getParticipants: (tripId) => request(`/trips/${tripId}/participants`),
+  addParticipant: (tripId, data) =>
+    request(`/trips/${tripId}/participants`, { method: 'POST', body: JSON.stringify(data) }),
+
+  // Expenses
+  getExpenses: (tripId) => request(`/trips/${tripId}/expenses`),
+  addExpense: (tripId, data) =>
+    request(`/trips/${tripId}/expenses`, { method: 'POST', body: JSON.stringify(data) }),
+  updateExpense: (tripId, expenseId, data) =>
+    request(`/trips/${tripId}/expenses/${expenseId}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteExpense: (tripId, expenseId) =>
+    request(`/trips/${tripId}/expenses/${expenseId}`, { method: 'DELETE' }),
+
+  // Balances
+  getBalances: (tripId) => request(`/trips/${tripId}/balances`),
+
+  // Settlements
+  getSettlements: (tripId) => request(`/settlements/${tripId}`),
+  getSettlementSuggestions: (tripId) => request(`/settlements/${tripId}/suggestions`),
+  recordSettlement: (tripId, data) =>
+    request(`/settlements/${tripId}`, { method: 'POST', body: JSON.stringify(data) }),
+};
