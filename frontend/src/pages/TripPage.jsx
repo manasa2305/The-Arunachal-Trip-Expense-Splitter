@@ -5,6 +5,7 @@ import ParticipantManager from '../components/ParticipantManager';
 import ExpenseForm from '../components/ExpenseForm';
 import ExpenseList from '../components/ExpenseList';
 import BalanceDashboard from '../components/BalanceDashboard';
+import BalanceCharts from '../components/BalanceCharts';
 import SettlementPanel from '../components/SettlementPanel';
 
 function TripPage() {
@@ -153,7 +154,15 @@ function TripPage() {
         )}
 
         {activeTab === 'balances' && (
-          <BalanceDashboard balanceData={balanceData} />
+          <>
+            <BalanceDashboard balanceData={balanceData} />
+            {balanceData && (
+              <BalanceCharts
+                balances={balanceData.balances}
+                expenses={expenses}
+              />
+            )}
+          </>
         )}
 
         {activeTab === 'settlements' && (
