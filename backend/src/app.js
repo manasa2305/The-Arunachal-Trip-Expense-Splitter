@@ -5,6 +5,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import tripRoutes from './routes/tripRoutes.js';
 import participantRoutes from './routes/participantRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
+import balanceRoutes from './routes/balanceRoutes.js';
 import settlementRoutes from './routes/settlementRoutes.js';
 
 dotenv.config();
@@ -25,6 +26,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/trips', tripRoutes);
 app.use('/api/trips', participantRoutes);
 app.use('/api/trips', expenseRoutes);
+app.use('/api/trips', balanceRoutes);
 app.use('/api/settlements', settlementRoutes);
 
 app.use(errorHandler);
