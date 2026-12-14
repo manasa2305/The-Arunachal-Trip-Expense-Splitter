@@ -14,6 +14,10 @@ function HomePage() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    document.title = 'Trip Splitter — Split expenses, not friendships';
+  }, []);
+
+  useEffect(() => {
     loadTrips();
   }, []);
 

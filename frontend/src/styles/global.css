@@ -1323,6 +1323,97 @@ h3 {
   box-shadow: var(--shadow-lg);
 }
 
+/* === Confirm Dialog === */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.confirm-dialog {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: var(--shadow-lg);
+}
+
+.confirm-message {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+  color: var(--color-text);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* === Back Link === */
+.back-link {
+  display: inline-block;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 1rem;
+  transition: color 0.15s ease;
+}
+
+.back-link:hover {
+  color: var(--color-primary);
+}
+
+/* === Skip Navigation (Accessibility) === */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 1rem;
+  background: var(--color-primary);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  z-index: 2000;
+  font-size: 0.9rem;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* === Focus Styles (Accessibility) === */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* === Sample Trip Section === */
+.sample-trip-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.sample-hint {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
 /* === Responsive === */
 @media (max-width: 768px) {
   .header-content {
@@ -1431,5 +1522,46 @@ h3 {
 
   .transfer-amount {
     font-size: 1rem;
+  }
+}
+
+/* === Print Styles === */
+@media print {
+  .app-header,
+  .app-footer,
+  .skip-link,
+  .toast-container,
+  .btn,
+  .add-participant-form,
+  .tab-navigation,
+  .expense-actions,
+  .transfer-actions,
+  .payment-form,
+  .back-link,
+  .confirm-overlay {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+    color: black;
+  }
+
+  .app-main {
+    padding: 0;
+    max-width: 100%;
+  }
+
+  .card,
+  .trip-card,
+  .expense-card,
+  .transfer-card {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    break-inside: avoid;
+  }
+
+  .tab-content {
+    display: block !important;
   }
 }

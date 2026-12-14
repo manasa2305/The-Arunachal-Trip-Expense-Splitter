@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import tripRoutes from './routes/tripRoutes.js';
 import participantRoutes from './routes/participantRoutes.js';
@@ -11,6 +12,8 @@ import settlementRoutes from './routes/settlementRoutes.js';
 dotenv.config();
 
 const app = express();
+
+app.use(securityHeaders);
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',

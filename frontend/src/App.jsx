@@ -4,6 +4,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import ToastContainer from './components/Toast';
 import HomePage from './pages/HomePage';
 import TripPage from './pages/TripPage';
+import NotFoundPage from './pages/NotFoundPage';
 import './styles/global.css';
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/trip/:tripId" element={<TripPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Layout>
         <ToastContainer />

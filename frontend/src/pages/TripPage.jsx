@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import ParticipantManager from '../components/ParticipantManager';
 import ExpenseForm from '../components/ExpenseForm';
@@ -7,6 +7,7 @@ import ExpenseList from '../components/ExpenseList';
 import BalanceDashboard from '../components/BalanceDashboard';
 import BalanceCharts from '../components/BalanceCharts';
 import SettlementPanel from '../components/SettlementPanel';
+import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { showToast } from '../components/Toast';
 
@@ -24,6 +25,7 @@ function TripPage() {
   const [activeTab, setActiveTab] = useState('expenses');
   const [editingExpense, setEditingExpense] = useState(null);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const loadTripData = useCallback(async () => {
     try {
@@ -54,15 +56,24 @@ function TripPage() {
     loadTripData();
   }, [loadTripData]);
 
-  async function handleDeleteExpense(expenseId) {
-    if (!window.confirm('Delete this expense? This cannot be undone.')) return;
-    try {
-      await api.deleteExpense(tripId, expenseId);
-      showToast('Expense deleted');
-      loadTripData();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+  useEffect(() => {
+    document.title = trip ? `${trip.name} — Trip Splitter` : 'Loading... — Trip Splitter';
+  }, [trip]);
+
+  function handleDeleteExpense(expenseId) {
+    setConfirmAction({
+      message: 'Delete this expense? This cannot be undone.',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        try {
+          await api.deleteExpense(tripId, expenseId);
+          showToast('Expense deleted');
+          loadTripData();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+    });
   }
 
   function handleEditExpense(expense) {
@@ -71,15 +82,20 @@ function TripPage() {
     setActiveTab('expenses');
   }
 
-  async function handleDeleteTrip() {
-    if (!window.confirm('Delete this entire trip and all its data? This cannot be undone.')) return;
-    try {
-      await api.deleteTrip(tripId);
-      showToast('Trip deleted');
-      navigate('/');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+  function handleDeleteTrip() {
+    setConfirmAction({
+      message: 'Delete this entire trip and all its data? This cannot be undone.',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        try {
+          await api.deleteTrip(tripId);
+          showToast('Trip deleted');
+          navigate('/');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+    });
   }
 
   if (loading) return <LoadingSpinner message="Loading trip..." />;
@@ -113,6 +129,7 @@ function TripPage() {
 
   return (
     <div className="trip-page">
+      <Link to="/" className="back-link">&larr; All Trips</Link>
       <div className="trip-header-section">
         <div className="trip-title-row">
           <div>
@@ -222,6 +239,14 @@ function TripPage() {
           </>
         )}
       </div>
+
+      {confirmAction && (
+        <ConfirmDialog
+          message={confirmAction.message}
+          onConfirm={confirmAction.onConfirm}
+          onCancel={() => setConfirmAction(null)}
+        />
+      )}
     </div>
   );
 }
