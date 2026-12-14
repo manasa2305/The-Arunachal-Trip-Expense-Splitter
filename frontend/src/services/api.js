@@ -26,6 +26,7 @@ export const api = {
   getTrip: (id) => request(`/trips/${id}`),
   createTrip: (data) => request('/trips', { method: 'POST', body: JSON.stringify(data) }),
 
+  updateTrip: (id, data) => request(`/trips/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteTrip: (id) => request(`/trips/${id}`, { method: 'DELETE' }),
 
   // Participants

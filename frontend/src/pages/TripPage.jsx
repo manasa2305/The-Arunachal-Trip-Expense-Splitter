@@ -27,6 +27,9 @@ function TripPage() {
   const [editingExpense, setEditingExpense] = useState(null);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
+  const [editingTrip, setEditingTrip] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDest, setEditDest] = useState('');
 
   const loadTripData = useCallback(async () => {
     try {
@@ -99,6 +102,27 @@ function TripPage() {
     });
   }
 
+  function startEditTrip() {
+    setEditName(trip.name);
+    setEditDest(trip.destination || '');
+    setEditingTrip(true);
+  }
+
+  async function saveEditTrip() {
+    if (!editName.trim()) {
+      showToast('Trip name is required', 'error');
+      return;
+    }
+    try {
+      await api.updateTrip(tripId, { name: editName.trim(), destination: editDest.trim() });
+      showToast('Trip updated');
+      setEditingTrip(false);
+      loadTripData();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
   if (loading) return <LoadingSpinner message="Loading trip..." />;
   if (error && !trip) {
     return (
@@ -132,21 +156,39 @@ function TripPage() {
     <div className="trip-page">
       <Link to="/" className="back-link">&larr; All Trips</Link>
       <div className="trip-header-section">
-        <div className="trip-title-row">
-          <div>
-            <h2>{trip.name}</h2>
-            {trip.destination && <p className="trip-destination">{trip.destination}</p>}
+        {editingTrip ? (
+          <div className="trip-edit-form">
+            <div className="form-group">
+              <input className="form-input trip-edit-name" type="text" value={editName}
+                onChange={(e) => setEditName(e.target.value)} placeholder="Trip name" autoFocus />
+            </div>
+            <div className="form-group">
+              <input className="form-input" type="text" value={editDest}
+                onChange={(e) => setEditDest(e.target.value)} placeholder="Destination (optional)" />
+            </div>
+            <div className="trip-edit-actions">
+              <button className="btn btn-primary btn-sm" onClick={saveEditTrip}>Save</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setEditingTrip(false)}>Cancel</button>
+            </div>
           </div>
-          <div className="trip-header-actions">
-            {expenses.length > 0 && (
-              <button className="btn btn-secondary btn-sm" onClick={() => {
-                exportTripCsv(trip, expenses, balanceData);
-                showToast('CSV exported');
-              }}>Export CSV</button>
-            )}
-            <button className="btn btn-danger btn-sm" onClick={handleDeleteTrip}>Delete Trip</button>
+        ) : (
+          <div className="trip-title-row">
+            <div className="trip-title-group" onClick={startEditTrip} title="Click to edit trip details">
+              <h2>{trip.name}</h2>
+              {trip.destination && <p className="trip-destination">{trip.destination}</p>}
+              <span className="edit-hint">Click to edit</span>
+            </div>
+            <div className="trip-header-actions">
+              {expenses.length > 0 && (
+                <button className="btn btn-secondary btn-sm" onClick={() => {
+                  exportTripCsv(trip, expenses, balanceData);
+                  showToast('CSV exported');
+                }}>Export CSV</button>
+              )}
+              <button className="btn btn-danger btn-sm" onClick={handleDeleteTrip}>Delete Trip</button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <ParticipantManager

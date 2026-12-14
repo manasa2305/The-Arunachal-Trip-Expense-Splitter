@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { formatRupees, formatDate } from '../utils/format';
 
 function ExpenseList({ expenses, onEdit, onDelete }) {
+  const [sortBy, setSortBy] = useState('date-desc');
+
   if (expenses.length === 0) {
     return (
       <div className="card">
@@ -18,10 +21,32 @@ function ExpenseList({ expenses, onEdit, onDelete }) {
     itemized: 'Itemized Bill',
   };
 
+  const sorted = [...expenses].sort((a, b) => {
+    switch (sortBy) {
+      case 'date-asc': return new Date(a.expense_date) - new Date(b.expense_date);
+      case 'date-desc': return new Date(b.expense_date) - new Date(a.expense_date);
+      case 'amount-asc': return a.total_amount_paise - b.total_amount_paise;
+      case 'amount-desc': return b.total_amount_paise - a.total_amount_paise;
+      case 'name': return a.description.localeCompare(b.description);
+      default: return 0;
+    }
+  });
+
   return (
     <div className="expense-list">
-      <h3>Expenses ({expenses.length})</h3>
-      {expenses.map(expense => (
+      <div className="expense-list-header">
+        <h3>Expenses ({expenses.length})</h3>
+        {expenses.length > 1 && (
+          <select className="form-select sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="amount-desc">Highest amount</option>
+            <option value="amount-asc">Lowest amount</option>
+            <option value="name">Name A-Z</option>
+          </select>
+        )}
+      </div>
+      {sorted.map(expense => (
         <div key={expense.id} className="expense-card card">
           <div className="expense-header">
             <div>

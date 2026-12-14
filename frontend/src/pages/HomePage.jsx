@@ -11,6 +11,7 @@ function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [loadingSample, setLoadingSample] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -90,22 +91,52 @@ function HomePage() {
           <p>Create your first trip above or load the sample to get started!</p>
         </div>
       ) : (
-        <div className="trips-grid">
-          {trips.map((trip) => (
-            <div
-              key={trip.id}
-              className="trip-card"
-              onClick={() => navigate(`/trip/${trip.id}`)}
-            >
-              <h3>{trip.name}</h3>
-              {trip.destination && <p className="trip-destination">{trip.destination}</p>}
-              <div className="trip-stats">
-                <span>{trip.participant_count || 0} participants</span>
-                <span>{formatRupees(trip.total_expense_paise || 0)}</span>
-              </div>
+        <>
+          {trips.length > 3 && (
+            <div className="search-bar">
+              <input
+                className="form-input search-input"
+                type="text"
+                placeholder="Search trips..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button className="search-clear" onClick={() => setSearchQuery('')}>&times;</button>
+              )}
             </div>
-          ))}
-        </div>
+          )}
+          {(() => {
+            const filtered = searchQuery.trim()
+              ? trips.filter(t =>
+                  t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                  (t.destination || '').toLowerCase().includes(searchQuery.toLowerCase())
+                )
+              : trips;
+            return filtered.length === 0 ? (
+              <div className="empty-state-sm">
+                <p>No trips match "{searchQuery}"</p>
+              </div>
+            ) : (
+              <div className="trips-grid">
+                {filtered.map((trip) => (
+                  <div
+                    key={trip.id}
+                    className="trip-card"
+                    onClick={() => navigate(`/trip/${trip.id}`)}
+                  >
+                    <h3>{trip.name}</h3>
+                    {trip.destination && <p className="trip-destination">{trip.destination}</p>}
+                    <div className="trip-stats">
+                      <span>{trip.participant_count || 0} participants</span>
+                      <span>{formatRupees(trip.total_expense_paise || 0)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </>
       )}
     </div>
   );
