@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../services/api';
+import { showToast } from './Toast';
 
 function ParticipantManager({ tripId, participants, onUpdate }) {
   const [name, setName] = useState('');
@@ -15,6 +16,7 @@ function ParticipantManager({ tripId, participants, onUpdate }) {
 
     try {
       await api.addParticipant(tripId, { name: name.trim() });
+      showToast(`${name.trim()} added`);
       setName('');
       onUpdate();
     } catch (err) {
@@ -29,9 +31,10 @@ function ParticipantManager({ tripId, participants, onUpdate }) {
 
     try {
       await api.removeParticipant(tripId, participantId);
+      showToast('Participant removed');
       onUpdate();
     } catch (err) {
-      setError(err.message);
+      showToast(err.message, 'error');
     }
   }
 

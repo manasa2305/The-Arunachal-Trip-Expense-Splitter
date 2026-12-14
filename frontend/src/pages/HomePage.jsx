@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { formatRupees } from '../utils/format';
 import CreateTripForm from '../components/CreateTripForm';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { showToast } from '../components/Toast';
 
 function HomePage() {
   const [trips, setTrips] = useState([]);
@@ -21,7 +23,7 @@ function HomePage() {
       const data = await api.getTrips();
       setTrips(data.trips || []);
     } catch (err) {
-      setError('Could not load trips. Make sure the backend is running.');
+      setError('Could not load trips. Make sure the backend is running on port 5000.');
     } finally {
       setLoading(false);
     }
@@ -29,6 +31,7 @@ function HomePage() {
 
   async function handleTripCreated(tripData) {
     const data = await api.createTrip(tripData);
+    showToast(`Trip "${data.trip.name}" created!`);
     navigate(`/trip/${data.trip.id}`);
   }
 
@@ -36,9 +39,10 @@ function HomePage() {
     setLoadingSample(true);
     try {
       const data = await api.loadSampleTrip();
+      showToast('Sample trip loaded with 4 participants and 3 expenses');
       navigate(`/trip/${data.trip.id}`);
     } catch (err) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setLoadingSample(false);
     }
@@ -60,15 +64,26 @@ function HomePage() {
         <span className="sample-hint">Load the PDF worked example with pre-filled data</span>
       </div>
 
-      {error && <div className="error-banner">{error}</div>}
+      {error && (
+        <div className="error-banner">
+          <span>{error}</span>
+          <button className="error-retry" onClick={loadTrips}>Retry</button>
+        </div>
+      )}
 
       {loading ? (
-        <div className="loading">Loading trips...</div>
+        <LoadingSpinner message="Loading trips..." />
       ) : trips.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-icon">🏔️</div>
+          <div className="empty-icon">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+              <path d="M32 8L4 56h56L32 8z" fill="#dbeafe" stroke="#2563eb" strokeWidth="2"/>
+              <circle cx="32" cy="20" r="3" fill="#2563eb"/>
+              <path d="M20 40h24M24 46h16" stroke="#2563eb" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+          </div>
           <h3>No trips yet</h3>
-          <p>Create your first trip or load the sample to get started!</p>
+          <p>Create your first trip above or load the sample to get started!</p>
         </div>
       ) : (
         <div className="trips-grid">
@@ -79,9 +94,9 @@ function HomePage() {
               onClick={() => navigate(`/trip/${trip.id}`)}
             >
               <h3>{trip.name}</h3>
-              <p className="trip-destination">{trip.destination}</p>
+              {trip.destination && <p className="trip-destination">{trip.destination}</p>}
               <div className="trip-stats">
-                <span>{trip.participant_count} participants</span>
+                <span>{trip.participant_count || 0} participants</span>
                 <span>{formatRupees(trip.total_expense_paise || 0)}</span>
               </div>
             </div>

@@ -7,6 +7,8 @@ import ExpenseList from '../components/ExpenseList';
 import BalanceDashboard from '../components/BalanceDashboard';
 import BalanceCharts from '../components/BalanceCharts';
 import SettlementPanel from '../components/SettlementPanel';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { showToast } from '../components/Toast';
 
 function TripPage() {
   const { tripId } = useParams();
@@ -56,9 +58,10 @@ function TripPage() {
     if (!window.confirm('Delete this expense? This cannot be undone.')) return;
     try {
       await api.deleteExpense(tripId, expenseId);
+      showToast('Expense deleted');
       loadTripData();
     } catch (err) {
-      setError(err.message);
+      showToast(err.message, 'error');
     }
   }
 
@@ -72,15 +75,35 @@ function TripPage() {
     if (!window.confirm('Delete this entire trip and all its data? This cannot be undone.')) return;
     try {
       await api.deleteTrip(tripId);
+      showToast('Trip deleted');
       navigate('/');
     } catch (err) {
-      setError(err.message);
+      showToast(err.message, 'error');
     }
   }
 
-  if (loading) return <div className="loading">Loading trip...</div>;
-  if (error && !trip) return <div className="error-banner">{error}</div>;
-  if (!trip) return <div className="error-banner">Trip not found</div>;
+  if (loading) return <LoadingSpinner message="Loading trip..." />;
+  if (error && !trip) {
+    return (
+      <div className="error-page">
+        <h2>Failed to load trip</h2>
+        <p>{error}</p>
+        <div className="error-page-actions">
+          <button className="btn btn-primary" onClick={loadTripData}>Retry</button>
+          <button className="btn btn-secondary" onClick={() => navigate('/')}>Go Home</button>
+        </div>
+      </div>
+    );
+  }
+  if (!trip) {
+    return (
+      <div className="error-page">
+        <h2>Trip not found</h2>
+        <p>The trip you're looking for doesn't exist or was deleted.</p>
+        <button className="btn btn-primary" onClick={() => navigate('/')}>Go Home</button>
+      </div>
+    );
+  }
 
   const tabs = [
     { id: 'expenses', label: 'Expenses', count: expenses.length },
@@ -99,8 +122,6 @@ function TripPage() {
           <button className="btn btn-danger btn-sm" onClick={handleDeleteTrip}>Delete Trip</button>
         </div>
       </div>
-
-      {error && <div className="error-banner">{error}</div>}
 
       <ParticipantManager
         tripId={tripId}
@@ -124,7 +145,11 @@ function TripPage() {
       <div className="tab-content">
         {activeTab === 'expenses' && (
           <>
-            {!showExpenseForm && !editingExpense ? (
+            {participants.length === 0 ? (
+              <div className="empty-state-sm">
+                <p>Add at least one participant above to start adding expenses.</p>
+              </div>
+            ) : !showExpenseForm && !editingExpense ? (
               <button className="btn btn-primary add-expense-btn"
                 onClick={() => setShowExpenseForm(true)}>
                 + Add Expense
@@ -137,6 +162,7 @@ function TripPage() {
                 onExpenseAdded={() => {
                   setShowExpenseForm(false);
                   setEditingExpense(null);
+                  showToast(editingExpense ? 'Expense updated' : 'Expense added');
                   loadTripData();
                 }}
                 onCancelEdit={() => {
@@ -145,33 +171,55 @@ function TripPage() {
                 }}
               />
             )}
-            <ExpenseList
-              expenses={expenses}
-              onEdit={handleEditExpense}
-              onDelete={handleDeleteExpense}
-            />
-          </>
-        )}
-
-        {activeTab === 'balances' && (
-          <>
-            <BalanceDashboard balanceData={balanceData} />
-            {balanceData && (
-              <BalanceCharts
-                balances={balanceData.balances}
+            {expenses.length === 0 && !showExpenseForm ? (
+              <div className="empty-state-sm">
+                <p>No expenses yet. Add your first expense to start tracking costs.</p>
+              </div>
+            ) : (
+              <ExpenseList
                 expenses={expenses}
+                onEdit={handleEditExpense}
+                onDelete={handleDeleteExpense}
               />
             )}
           </>
         )}
 
+        {activeTab === 'balances' && (
+          <>
+            {expenses.length === 0 ? (
+              <div className="empty-state-sm">
+                <p>Add some expenses first to see balance calculations.</p>
+              </div>
+            ) : (
+              <>
+                <BalanceDashboard balanceData={balanceData} />
+                {balanceData && (
+                  <BalanceCharts
+                    balances={balanceData.balances}
+                    expenses={expenses}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+
         {activeTab === 'settlements' && (
-          <SettlementPanel
-            tripId={tripId}
-            suggestions={suggestions}
-            settlements={settlements}
-            onUpdate={loadTripData}
-          />
+          <>
+            {expenses.length === 0 ? (
+              <div className="empty-state-sm">
+                <p>Add expenses first to see settlement suggestions.</p>
+              </div>
+            ) : (
+              <SettlementPanel
+                tripId={tripId}
+                suggestions={suggestions}
+                settlements={settlements}
+                onUpdate={loadTripData}
+              />
+            )}
+          </>
         )}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../services/api';
 import { formatRupees } from '../utils/format';
+import { showToast } from './Toast';
 
 function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
   const [recording, setRecording] = useState(null);
@@ -18,6 +19,7 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
         receiver_id: transfer.to_id,
         amount_paise: transfer.amount_paise,
       });
+      showToast('Settlement recorded');
       onUpdate();
     } catch (err) {
       setError(err.message);
@@ -39,12 +41,13 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
         amount_paise: Math.round(parseFloat(paymentAmount) * 100),
         note: paymentNote,
       });
+      showToast('Payment recorded');
       setRecording(null);
       setPaymentAmount('');
       setPaymentNote('');
       onUpdate();
     } catch (err) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setLoading(false);
     }
