@@ -15,6 +15,7 @@
   --color-text-secondary: #64748b;
   --color-border: #e2e8f0;
   --color-border-hover: #cbd5e1;
+  --color-muted-bg: #f1f5f9;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
@@ -23,6 +24,59 @@
   --radius-lg: 16px;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --max-width: 1200px;
+}
+
+/* === Dark Mode === */
+[data-theme="dark"] {
+  --color-primary: #3b82f6;
+  --color-primary-dark: #60a5fa;
+  --color-primary-light: #1e3a5f;
+  --color-success: #34d399;
+  --color-success-light: #064e3b;
+  --color-danger: #f87171;
+  --color-danger-light: #450a0a;
+  --color-warning: #fbbf24;
+  --color-warning-light: #451a03;
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-text: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-border: #334155;
+  --color-border-hover: #475569;
+  --color-muted-bg: #334155;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .app-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+}
+
+[data-theme="dark"] .balance-table th {
+  background: var(--color-muted-bg);
+}
+
+[data-theme="dark"] .share-item,
+[data-theme="dark"] .item-entry,
+[data-theme="dark"] .transfer-card,
+[data-theme="dark"] .payment-form,
+[data-theme="dark"] .items-breakdown {
+  background: var(--color-muted-bg);
+}
+
+[data-theme="dark"] .participant-chip {
+  background: var(--color-muted-bg);
+}
+
+[data-theme="dark"] .tab-count {
+  background: var(--color-muted-bg);
+}
+
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-select {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* === Reset & Base === */
@@ -87,9 +141,33 @@ a {
   letter-spacing: -0.02em;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .tagline {
   font-size: 0.875rem;
   opacity: 0.85;
+}
+
+.theme-toggle {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: background 0.15s ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.25);
 }
 
 .app-main {
@@ -214,6 +292,22 @@ h3 {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.form-input-error {
+  border-color: var(--color-danger);
+}
+
+.form-input-error:focus {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px var(--color-danger-light);
+}
+
+.field-error {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-danger);
+  margin-top: 0.25rem;
 }
 
 /* === Home Page === */
@@ -646,6 +740,12 @@ h3 {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
+}
+
+.trip-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 /* === Expense List === */

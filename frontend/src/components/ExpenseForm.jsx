@@ -26,6 +26,7 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [touched, setTouched] = useState({});
 
   function toggleParticipant(pid) {
     setSelectedParticipants(prev =>
@@ -56,9 +57,13 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
     setItems(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   }
 
+  const descError = touched.desc && !description.trim() ? 'Description is required' : '';
+  const payerError = touched.payer && !payerId ? 'Select who paid' : '';
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    setTouched({ desc: true, payer: true });
 
     if (!description.trim()) return setError('Description is required');
     if (!payerId) return setError('Select who paid');
@@ -154,20 +159,27 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
 
       <div className="form-group">
         <label>Description *</label>
-        <input className="form-input" type="text" value={description}
+        <input className={`form-input ${descError ? 'form-input-error' : ''}`} type="text" value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="e.g. Tawang Roadside Momos" />
+          onBlur={() => setTouched(prev => ({ ...prev, desc: true }))}
+          placeholder="e.g. Tawang Roadside Momos"
+          aria-invalid={!!descError} />
+        {descError && <span className="field-error">{descError}</span>}
       </div>
 
       <div className="form-row-2col">
         <div className="form-group">
           <label>Paid by *</label>
-          <select className="form-select" value={payerId} onChange={(e) => setPayerId(e.target.value)}>
+          <select className={`form-select ${payerError ? 'form-input-error' : ''}`} value={payerId}
+            onChange={(e) => setPayerId(e.target.value)}
+            onBlur={() => setTouched(prev => ({ ...prev, payer: true }))}
+            aria-invalid={!!payerError}>
             <option value="">Select payer</option>
             {participants.map(p => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
+          {payerError && <span className="field-error">{payerError}</span>}
         </div>
 
         <div className="form-group">

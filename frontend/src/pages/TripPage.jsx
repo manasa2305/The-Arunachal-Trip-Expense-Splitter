@@ -10,6 +10,7 @@ import SettlementPanel from '../components/SettlementPanel';
 import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { showToast } from '../components/Toast';
+import { exportTripCsv } from '../utils/exportCsv';
 
 function TripPage() {
   const { tripId } = useParams();
@@ -136,7 +137,15 @@ function TripPage() {
             <h2>{trip.name}</h2>
             {trip.destination && <p className="trip-destination">{trip.destination}</p>}
           </div>
-          <button className="btn btn-danger btn-sm" onClick={handleDeleteTrip}>Delete Trip</button>
+          <div className="trip-header-actions">
+            {expenses.length > 0 && (
+              <button className="btn btn-secondary btn-sm" onClick={() => {
+                exportTripCsv(trip, expenses, balanceData);
+                showToast('CSV exported');
+              }}>Export CSV</button>
+            )}
+            <button className="btn btn-danger btn-sm" onClick={handleDeleteTrip}>Delete Trip</button>
+          </div>
         </div>
       </div>
 
