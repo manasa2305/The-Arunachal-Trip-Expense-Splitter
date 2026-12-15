@@ -29,10 +29,20 @@ export async function initializeDatabase() {
         payer_id INTEGER NOT NULL REFERENCES participants(id) ON DELETE RESTRICT,
         total_amount_paise INTEGER NOT NULL CHECK (total_amount_paise > 0),
         split_type VARCHAR(20) NOT NULL CHECK (split_type IN ('equal', 'subset', 'itemized')),
+        coupon_code VARCHAR(100) DEFAULT '',
+        cashback_paise INTEGER NOT NULL DEFAULT 0 CHECK (cashback_paise >= 0),
         expense_date DATE DEFAULT CURRENT_DATE,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
       )
     `);
+
+    await query(`
+      ALTER TABLE expenses ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(100) DEFAULT ''
+    `).catch(() => {});
+
+    await query(`
+      ALTER TABLE expenses ADD COLUMN IF NOT EXISTS cashback_paise INTEGER NOT NULL DEFAULT 0
+    `).catch(() => {});
 
     await query(`
       CREATE TABLE IF NOT EXISTS expense_shares (

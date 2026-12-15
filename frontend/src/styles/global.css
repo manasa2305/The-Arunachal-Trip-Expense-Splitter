@@ -1775,3 +1775,65 @@ select:focus-visible {
     display: block !important;
   }
 }
+
+/* === Coupon / Cashback === */
+.coupon-section {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-muted-bg);
+}
+
+.coupon-section .section-label {
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.cashback-info {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-success-light);
+  color: var(--color-success);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+[data-theme="dark"] .cashback-info {
+  background: rgba(5, 150, 105, 0.15);
+}
+
+.coupon-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.badge-coupon {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+[data-theme="dark"] .badge-coupon {
+  background: rgba(217, 119, 6, 0.15);
+}
+
+.cashback-tag {
+  color: var(--color-success);
+  font-weight: 500;
+}
+
+.effective-tag {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}

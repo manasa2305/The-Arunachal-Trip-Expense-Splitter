@@ -65,6 +65,14 @@ function ExpenseList({ expenses, onEdit, onDelete }) {
             Paid by <strong>{expense.payer_name}</strong>
           </div>
 
+          {expense.cashback_paise > 0 && (
+            <div className="coupon-badge">
+              {expense.coupon_code && <span className="badge badge-coupon">{expense.coupon_code}</span>}
+              <span className="cashback-tag">Cashback: {formatRupees(expense.cashback_paise)}</span>
+              <span className="effective-tag">Effective: {formatRupees(expense.total_amount_paise - expense.cashback_paise)}</span>
+            </div>
+          )}
+
           <div className="expense-shares-grid">
             {expense.shares
               .filter(s => s.share_amount_paise > 0)

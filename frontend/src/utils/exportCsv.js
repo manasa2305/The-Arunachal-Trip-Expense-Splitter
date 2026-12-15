@@ -17,12 +17,16 @@ export function exportTripCsv(trip, expenses, balanceData) {
   rows.push([]);
 
   rows.push(['Expenses']);
-  rows.push(['Description', 'Paid By', 'Amount (Rs)', 'Split Type', 'Date']);
+  rows.push(['Description', 'Paid By', 'Amount (Rs)', 'Coupon Code', 'Cashback (Rs)', 'Effective (Rs)', 'Split Type', 'Date']);
   for (const exp of expenses) {
+    const cashback = exp.cashback_paise || 0;
     rows.push([
       escapeField(exp.description),
       escapeField(exp.payer_name),
       paiseToRupees(exp.total_amount_paise),
+      escapeField(exp.coupon_code || ''),
+      cashback > 0 ? paiseToRupees(cashback) : '',
+      cashback > 0 ? paiseToRupees(exp.total_amount_paise - cashback) : paiseToRupees(exp.total_amount_paise),
       exp.split_type,
       exp.expense_date?.split('T')[0] || '',
     ]);

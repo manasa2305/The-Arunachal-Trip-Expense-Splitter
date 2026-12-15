@@ -11,13 +11,13 @@ export async function getTripBalances(tripId) {
     [tripId]
   );
 
-  const totalExpensePaise = expenses.rows.reduce((sum, e) => sum + e.total_amount_paise, 0);
+  const totalExpensePaise = expenses.rows.reduce((sum, e) => sum + (e.total_amount_paise - (e.cashback_paise || 0)), 0);
 
   const balances = [];
 
   for (const participant of participants.rows) {
     const paidResult = await query(
-      'SELECT COALESCE(SUM(total_amount_paise), 0) AS total_paid FROM expenses WHERE payer_id = $1 AND trip_id = $2',
+      'SELECT COALESCE(SUM(total_amount_paise - cashback_paise), 0) AS total_paid FROM expenses WHERE payer_id = $1 AND trip_id = $2',
       [participant.id, tripId]
     );
     const totalPaidPaise = parseInt(paidResult.rows[0].total_paid);

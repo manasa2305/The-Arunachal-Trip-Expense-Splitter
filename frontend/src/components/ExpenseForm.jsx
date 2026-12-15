@@ -24,6 +24,10 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
       participant_ids: item.participants?.map(p => p.participant_id) || [],
     })) || [{ item_name: '', base_amount: '', tax_rate: '0', participant_ids: [] }]
   );
+  const [couponCode, setCouponCode] = useState(editingExpense?.coupon_code || '');
+  const [cashbackAmount, setCashbackAmount] = useState(
+    editingExpense?.cashback_paise ? (editingExpense.cashback_paise / 100).toString() : ''
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [touched, setTouched] = useState({});
@@ -81,6 +85,13 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
       }
     }
 
+    const cashback = parseFloat(cashbackAmount) || 0;
+    if (cashback < 0) return setError('Cashback cannot be negative');
+    const computedTotal = splitType === 'itemized' ? computeItemizedTotal() : parseFloat(totalAmount) || 0;
+    if (cashback > 0 && cashback >= computedTotal) {
+      return setError('Cashback must be less than the total amount');
+    }
+
     setLoading(true);
 
     const payload = {
@@ -95,6 +106,8 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
         : parseFloat(totalAmount),
       split_type: splitType,
       expense_date: expenseDate,
+      coupon_code: couponCode.trim(),
+      cashback_amount: cashback,
     };
 
     if (splitType === 'subset') {
@@ -132,6 +145,8 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
     setSplitType('equal');
     setSelectedParticipants([]);
     setItems([{ item_name: '', base_amount: '', tax_rate: '0', participant_ids: [] }]);
+    setCouponCode('');
+    setCashbackAmount('');
     setError('');
     if (onCancelEdit) onCancelEdit();
   }
@@ -307,6 +322,39 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
           </div>
         </div>
       )}
+
+      <div className="coupon-section">
+        <label className="section-label">Coupon / Cashback (optional)</label>
+        <div className="form-row-2col">
+          <div className="form-group">
+            <label>Coupon Code</label>
+            <input className="form-input" type="text" value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              placeholder="e.g. ARUNACHAL50" />
+          </div>
+          <div className="form-group">
+            <label>Cashback Amount (₹)</label>
+            <input className="form-input" type="number" step="0.01" min="0" value={cashbackAmount}
+              onChange={(e) => setCashbackAmount(e.target.value)}
+              placeholder="e.g. 50" />
+          </div>
+        </div>
+        {cashbackAmount && parseFloat(cashbackAmount) > 0 && (
+          <div className="cashback-info">
+            Cashback ₹{parseFloat(cashbackAmount).toFixed(2)} applied
+            {(() => {
+              const total = splitType === 'itemized' ? computeItemizedTotal() : parseFloat(totalAmount) || 0;
+              if (total > 0) {
+                const effective = total - parseFloat(cashbackAmount);
+                return effective > 0
+                  ? ` — Effective amount: ₹${effective.toFixed(2)}`
+                  : ' — Cashback must be less than total';
+              }
+              return '';
+            })()}
+          </div>
+        )}
+      </div>
 
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={loading}>

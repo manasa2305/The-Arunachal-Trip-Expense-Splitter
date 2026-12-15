@@ -95,7 +95,8 @@ export async function getExpenseById(expenseId) {
 }
 
 export async function addExpense(tripId, data) {
-  const { description, payer_id, total_amount, split_type, expense_date, participant_ids, items } = data;
+  const { description, payer_id, total_amount, split_type, expense_date, participant_ids, items,
+          coupon_code, cashback_amount } = data;
 
   if (!description || !description.trim()) {
     const err = new Error('Expense description is required');
@@ -132,22 +133,37 @@ export async function addExpense(tripId, data) {
   }
 
   const totalPaise = rupeesToPaise(total_amount);
+  const cashbackPaise = cashback_amount ? rupeesToPaise(cashback_amount) : 0;
+
+  if (cashbackPaise < 0) {
+    const err = new Error('Cashback amount cannot be negative');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (cashbackPaise >= totalPaise) {
+    const err = new Error('Cashback cannot be equal to or greater than the total amount');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const effectivePaise = totalPaise - cashbackPaise;
   const client = await getClient();
 
   try {
     await client.query('BEGIN');
 
     const expenseResult = await client.query(
-      `INSERT INTO expenses (trip_id, description, payer_id, total_amount_paise, split_type, expense_date)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [tripId, description.trim(), payer_id, totalPaise, split_type, expense_date || new Date()]
+      `INSERT INTO expenses (trip_id, description, payer_id, total_amount_paise, split_type, coupon_code, cashback_paise, expense_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [tripId, description.trim(), payer_id, totalPaise, split_type,
+       (coupon_code || '').trim(), cashbackPaise, expense_date || new Date()]
     );
     const expense = expenseResult.rows[0];
 
     if (split_type === 'equal' || split_type === 'subset') {
-      await processSimpleSplit(client, expense, tripId, participant_ids, totalPaise, split_type);
+      await processSimpleSplit(client, expense, tripId, participant_ids, effectivePaise, split_type);
     } else if (split_type === 'itemized') {
-      await processItemizedSplit(client, expense, tripId, items, totalPaise);
+      await processItemizedSplit(client, expense, tripId, items, effectivePaise, cashbackPaise, totalPaise);
     }
 
     await client.query('COMMIT');
@@ -205,7 +221,7 @@ async function processSimpleSplit(client, expense, tripId, participantIds, total
   }
 }
 
-async function processItemizedSplit(client, expense, tripId, items, totalPaise) {
+async function processItemizedSplit(client, expense, tripId, items, effectivePaise, cashbackPaise = 0, originalTotalPaise = 0) {
   if (!items || items.length === 0) {
     throw Object.assign(new Error('Itemized expenses require at least one item'), { statusCode: 400 });
   }
@@ -272,11 +288,25 @@ async function processItemizedSplit(client, expense, tripId, items, totalPaise) 
     }
   }
 
-  if (computedTotal !== totalPaise) {
+  if (computedTotal !== (originalTotalPaise || effectivePaise + cashbackPaise)) {
     await client.query(
       'UPDATE expenses SET total_amount_paise = $1 WHERE id = $2',
       [computedTotal, expense.id]
     );
+  }
+
+  if (cashbackPaise > 0 && computedTotal > 0) {
+    const discountRatio = (computedTotal - cashbackPaise) / computedTotal;
+    let totalAdjusted = 0;
+    const pids = Object.keys(participantSharesMap);
+    for (let i = 0; i < pids.length; i++) {
+      if (i < pids.length - 1) {
+        participantSharesMap[pids[i]] = Math.round(participantSharesMap[pids[i]] * discountRatio);
+      } else {
+        participantSharesMap[pids[i]] = (computedTotal - cashbackPaise) - totalAdjusted;
+      }
+      totalAdjusted += participantSharesMap[pids[i]];
+    }
   }
 
   for (const [pid, sharePaise] of Object.entries(participantSharesMap)) {
@@ -305,21 +335,33 @@ export async function updateExpense(tripId, expenseId, data) {
     await client.query('DELETE FROM item_participants WHERE item_id IN (SELECT id FROM expense_items WHERE expense_id = $1)', [expenseId]);
     await client.query('DELETE FROM expense_items WHERE expense_id = $1', [expenseId]);
 
-    const { description, payer_id, total_amount, split_type, expense_date, participant_ids, items } = data;
+    const { description, payer_id, total_amount, split_type, expense_date, participant_ids, items,
+            coupon_code, cashback_amount } = data;
     const totalPaise = rupeesToPaise(total_amount);
+    const cashbackPaise = cashback_amount ? rupeesToPaise(cashback_amount) : 0;
+
+    if (cashbackPaise < 0) {
+      throw Object.assign(new Error('Cashback amount cannot be negative'), { statusCode: 400 });
+    }
+    if (cashbackPaise >= totalPaise) {
+      throw Object.assign(new Error('Cashback cannot be equal to or greater than the total amount'), { statusCode: 400 });
+    }
+
+    const effectivePaise = totalPaise - cashbackPaise;
 
     await client.query(
       `UPDATE expenses SET description = $1, payer_id = $2, total_amount_paise = $3,
-       split_type = $4, expense_date = $5 WHERE id = $6`,
-      [description.trim(), payer_id, totalPaise, split_type, expense_date || existing.expense_date, expenseId]
+       split_type = $4, coupon_code = $5, cashback_paise = $6, expense_date = $7 WHERE id = $8`,
+      [description.trim(), payer_id, totalPaise, split_type,
+       (coupon_code || '').trim(), cashbackPaise, expense_date || existing.expense_date, expenseId]
     );
 
     const expense = { id: expenseId, trip_id: parseInt(tripId) };
 
     if (split_type === 'equal' || split_type === 'subset') {
-      await processSimpleSplit(client, expense, tripId, participant_ids, totalPaise, split_type);
+      await processSimpleSplit(client, expense, tripId, participant_ids, effectivePaise, split_type);
     } else if (split_type === 'itemized') {
-      await processItemizedSplit(client, expense, tripId, items, totalPaise);
+      await processItemizedSplit(client, expense, tripId, items, effectivePaise, cashbackPaise, totalPaise);
     }
 
     await client.query('COMMIT');
