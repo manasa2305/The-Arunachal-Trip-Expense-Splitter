@@ -11,7 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { showToast } from '../components/Toast';
 import { exportTripCsv } from '../utils/exportCsv';
-import { ArrowLeft, Download, Trash2, Plus, Pencil, Check, X } from 'lucide-react';
+import { ArrowLeft, Download, Trash2, Plus, Pencil, Check, X, Receipt, Scale, Banknote } from 'lucide-react';
 
 function TripPage() {
   const { tripId } = useParams();
@@ -148,9 +148,9 @@ function TripPage() {
   }
 
   const tabs = [
-    { id: 'expenses', label: 'Expenses', count: expenses.length },
-    { id: 'balances', label: 'Balances' },
-    { id: 'settlements', label: 'Settlements' },
+    { id: 'expenses', label: 'Expenses', icon: Receipt, count: expenses.length },
+    { id: 'balances', label: 'Balances', icon: Scale },
+    { id: 'settlements', label: 'Settlements', icon: Banknote },
   ];
 
   return (
@@ -203,16 +203,39 @@ function TripPage() {
       />
 
       <div className="tab-navigation">
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-            {tab.count !== undefined && <span className="tab-count">{tab.count}</span>}
-          </button>
-        ))}
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <Icon size={15} className="tab-icon" />
+              <span className="tab-label">{tab.label}</span>
+              {tab.count !== undefined && <span className="tab-count">{tab.count}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="bottom-nav">
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              className={`bottom-nav-btn ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <Icon size={20} />
+              <span>{tab.label}</span>
+              {tab.count !== undefined && tab.count > 0 && (
+                <span className="bottom-nav-badge">{tab.count}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <div className="tab-content">

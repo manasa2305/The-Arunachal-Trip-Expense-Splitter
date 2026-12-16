@@ -966,6 +966,10 @@ h4 {
   color: var(--color-primary);
 }
 
+.tab-icon {
+  flex-shrink: 0;
+}
+
 .tab-content {
   min-height: 200px;
   animation: fadeIn 0.25s ease-out;
@@ -1886,10 +1890,74 @@ select:focus-visible {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* === Bottom Navigation (mobile) === */
+.bottom-nav {
+  display: none;
+}
+
 /* === Responsive === */
 @media (max-width: 768px) {
   :root {
-    --bottom-nav-height: 0px;
+    --bottom-nav-height: 64px;
+  }
+
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--bottom-nav-height);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -2px 12px rgba(108, 60, 225, 0.08);
+    z-index: 900;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 0.5rem;
+  }
+
+  .bottom-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: 0.625rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    position: relative;
+    transition: color 0.2s ease;
+    min-width: 64px;
+  }
+
+  .bottom-nav-btn.active {
+    color: var(--color-primary);
+  }
+
+  .bottom-nav-badge {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    background: var(--color-primary);
+    color: white;
+    font-size: 0.5625rem;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .tab-navigation {
+    display: none;
   }
 
   .header-content {
@@ -2059,6 +2127,7 @@ select:focus-visible {
   .btn,
   .add-participant-form,
   .tab-navigation,
+  .bottom-nav,
   .expense-actions,
   .transfer-actions,
   .payment-form,
