@@ -14,20 +14,25 @@ A full-stack web application for tracking shared trip expenses, calculating bala
 - **Data Visualizations** — Recharts-powered bar chart (Paid vs Actual Share) and donut chart (Expense Breakdown)
 - **Minimum-Transfer Settlement** — Greedy algorithm to minimize the number of payments needed to settle up
 - **Settlement Tracking** — Record partial and full payments with overpayment prevention
+- **UPI Payment Links** — Generate UPI deep links to pay the exact settlement amount
+- **Coupon / Cashback** — Apply coupon codes with cashback amounts that reduce effective expense totals and recalculate all shares proportionally
 - **Integer Arithmetic** — All monetary values stored in paise (1 rupee = 100 paise) to avoid floating-point errors
+- **Dark Mode** — Toggle between light and dark themes with localStorage persistence
+- **CSV Export** — Download trip expenses and balances as a CSV file
 - **Sample Data Seeding** — One-click demo with the PDF worked example (4 friends, 3 expenses, 3 settlements)
-- **Automated Tests** — 60 tests covering financial utilities, settlement algorithm, and full API integration
+- **Automated Tests** — 70 tests covering financial utilities, cashback calculations, settlement algorithm, and full API integration
 
 ## Tech Stack
 
 | Layer     | Technology                          |
 |-----------|-------------------------------------|
 | Frontend  | React 19, Vite 8, React Router 7   |
+| Icons     | Lucide React                        |
 | Charts    | Recharts 3                          |
 | Backend   | Node.js, Express 5                  |
-| Database  | PostgreSQL 16                       |
+| Database  | PostgreSQL 16+                      |
 | Testing   | Vitest 5, Supertest 7               |
-| Styling   | Vanilla CSS (custom properties)     |
+| Styling   | Vanilla CSS (custom properties, dark mode) |
 
 ## Project Structure
 
@@ -247,11 +252,12 @@ cd backend
 npm test
 ```
 
-This runs 60 tests across 3 test suites:
+This runs 70 tests across 4 test suites:
 
 | Test File                        | Tests | Coverage                                      |
 |----------------------------------|-------|-----------------------------------------------|
 | `paise.test.js`                  | 22    | Financial utilities (conversion, splitting, tax) |
+| `cashback.test.js`               | 10    | Cashback calculations (equal, subset, itemized, edge cases) |
 | `settlement-algorithm.test.js`   | 7     | Minimum-transfer greedy algorithm              |
 | `api.test.js`                    | 31    | Full REST API integration (CRUD, balances, settlements) |
 
@@ -278,7 +284,7 @@ The seed data recreates the exact scenario from the assignment PDF:
 
 | Expense                   | Paid By | Amount    | Split Type |
 |---------------------------|---------|-----------|------------|
-| Shared Sumo Cab           | Bhavya  | Rs 900.00  | Equal      |
+| Shared Sumo Cab           | Bhavya  | Rs 900.00  | Subset     |
 | Tawang Roadside Momos     | Aarav   | Rs 400.00  | Equal      |
 | Bomdila Restaurant        | Charan  | Rs 1,110.00 | Itemized   |
 

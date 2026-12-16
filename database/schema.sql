@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS expenses (
   payer_id INTEGER NOT NULL REFERENCES participants(id) ON DELETE RESTRICT,
   total_amount_paise INTEGER NOT NULL CHECK (total_amount_paise > 0),
   split_type VARCHAR(20) NOT NULL CHECK (split_type IN ('equal', 'subset', 'itemized')),
+  coupon_code VARCHAR(100) DEFAULT '',
+  cashback_paise INTEGER NOT NULL DEFAULT 0 CHECK (cashback_paise >= 0),
   expense_date DATE DEFAULT CURRENT_DATE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
