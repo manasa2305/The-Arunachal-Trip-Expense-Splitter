@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 
 function CreateTripForm({ onTripCreated }) {
   const [name, setName] = useState('');
@@ -66,6 +67,7 @@ function CreateTripForm({ onTripCreated }) {
           />
         </div>
         <button type="submit" className="btn btn-primary" disabled={loading}>
+          <Plus size={16} />
           {loading ? 'Creating...' : 'Create Trip'}
         </button>
       </div>

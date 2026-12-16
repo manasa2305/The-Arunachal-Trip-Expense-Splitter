@@ -3,7 +3,7 @@ import {
   PieChart, Pie, Cell, ResponsiveContainer,
 } from 'recharts';
 
-const COLORS = ['#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#be185d', '#65a30d'];
+const COLORS = ['#6C3CE1', '#24A879', '#E5A630', '#E45B70', '#8B5CF6', '#0891B2', '#D946EF', '#059669'];
 
 function formatTooltipValue(value) {
   return `₹${(value / 100).toFixed(2)}`;
@@ -49,13 +49,13 @@ function BalanceCharts({ balances, expenses }) {
         <div className="chart-wrapper">
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={barData} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#EAE6F5" />
               <XAxis dataKey="name" tick={{ fontSize: 13 }} />
               <YAxis tickFormatter={(v) => `₹${v / 100}`} tick={{ fontSize: 12 }} />
               <Tooltip formatter={formatTooltipValue} />
               <Legend />
-              <Bar dataKey="Paid" fill="#2563eb" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Share" fill="#64748b" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Paid" fill="#6C3CE1" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Share" fill="#85829B" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

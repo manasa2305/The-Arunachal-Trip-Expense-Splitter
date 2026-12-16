@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../services/api';
 import { formatRupees } from '../utils/format';
 import { showToast } from './Toast';
+import { ArrowRight, CheckCircle, CreditCard } from 'lucide-react';
 
 function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
   const [recording, setRecording] = useState(null);
@@ -75,19 +76,19 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
               <div key={idx} className="transfer-card">
                 <div className="transfer-flow">
                   <span className="transfer-from">{t.from_name}</span>
-                  <span className="transfer-arrow">→</span>
+                  <span className="transfer-arrow"><ArrowRight size={18} /></span>
                   <span className="transfer-to">{t.to_name}</span>
                 </div>
                 <div className="transfer-amount">{formatRupees(t.amount_paise)}</div>
                 <div className="transfer-actions">
                   <button className="btn btn-primary btn-sm" disabled={loading}
                     onClick={() => handleRecordSettlement(t)}>
-                    Record Settlement
+                    <CheckCircle size={14} /> Record Settlement
                   </button>
                   <a className="btn btn-secondary btn-sm"
                     href={generateUpiLink(t.from_name, t.to_name, t.amount_paise)}
                     target="_blank" rel="noopener noreferrer">
-                    UPI Pay
+                    <CreditCard size={14} /> UPI Pay
                   </a>
                 </div>
                 <p className="upi-note">

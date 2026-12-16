@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../hooks/useTheme';
+import { Mountain, Moon, Sun } from 'lucide-react';
 
 function Layout({ children }) {
   const { theme, toggleTheme } = useTheme();
@@ -10,13 +11,13 @@ function Layout({ children }) {
       <header className="app-header">
         <div className="header-content">
           <Link to="/" className="logo-link">
-            <span className="logo-icon" aria-hidden="true">⛰️</span>
+            <Mountain size={22} strokeWidth={2.5} />
             <h1 className="logo-text">Trip Splitter</h1>
           </Link>
           <div className="header-right">
             <p className="tagline">Split expenses, not friendships</p>
             <button className="theme-toggle" onClick={toggleTheme} aria-label="Toggle dark mode">
-              {theme === 'light' ? '🌙' : '☀️'}
+              {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
             </button>
           </div>
         </div>

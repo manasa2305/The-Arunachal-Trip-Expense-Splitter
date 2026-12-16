@@ -5,6 +5,7 @@ import { formatRupees } from '../utils/format';
 import CreateTripForm from '../components/CreateTripForm';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { showToast } from '../components/Toast';
+import { MapPin, Users, Search, X, Sparkles, ArrowRight } from 'lucide-react';
 
 function HomePage() {
   const [trips, setTrips] = useState([]);
@@ -64,6 +65,7 @@ function HomePage() {
 
       <div className="sample-trip-section">
         <button className="btn btn-secondary" onClick={handleLoadSample} disabled={loadingSample}>
+          <Sparkles size={15} />
           {loadingSample ? 'Loading...' : 'Load Sample Arunachal Trip'}
         </button>
         <span className="sample-hint">Load the PDF worked example with pre-filled data</span>
@@ -82,9 +84,9 @@ function HomePage() {
         <div className="empty-state">
           <div className="empty-icon">
             <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-              <path d="M32 8L4 56h56L32 8z" fill="#dbeafe" stroke="#2563eb" strokeWidth="2"/>
-              <circle cx="32" cy="20" r="3" fill="#2563eb"/>
-              <path d="M20 40h24M24 46h16" stroke="#2563eb" strokeWidth="2" strokeLinecap="round"/>
+              <path d="M32 8L4 56h56L32 8z" fill="#F1EDFF" stroke="#6C3CE1" strokeWidth="2"/>
+              <circle cx="32" cy="20" r="3" fill="#6C3CE1"/>
+              <path d="M20 40h24M24 46h16" stroke="#6C3CE1" strokeWidth="2" strokeLinecap="round"/>
             </svg>
           </div>
           <h3>No trips yet</h3>
@@ -102,7 +104,9 @@ function HomePage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               {searchQuery && (
-                <button className="search-clear" onClick={() => setSearchQuery('')}>&times;</button>
+                <button className="search-clear" onClick={() => setSearchQuery('')}>
+                  <X size={16} />
+                </button>
               )}
             </div>
           )}
@@ -126,9 +130,14 @@ function HomePage() {
                     onClick={() => navigate(`/trip/${trip.id}`)}
                   >
                     <h3>{trip.name}</h3>
-                    {trip.destination && <p className="trip-destination">{trip.destination}</p>}
+                    {trip.destination && (
+                      <p className="trip-destination">
+                        <MapPin size={12} style={{ display: 'inline', verticalAlign: '-1px', marginRight: '3px' }} />
+                        {trip.destination}
+                      </p>
+                    )}
                     <div className="trip-stats">
-                      <span>{trip.participant_count || 0} participants</span>
+                      <span><Users size={13} style={{ verticalAlign: '-2px' }} /> {trip.participant_count || 0} participants</span>
                       <span>{formatRupees(trip.total_expense_paise || 0)}</span>
                     </div>
                   </div>

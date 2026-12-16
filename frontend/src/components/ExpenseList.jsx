@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatRupees, formatDate } from '../utils/format';
+import { Pencil, Trash2 } from 'lucide-react';
 
 function ExpenseList({ expenses, onEdit, onDelete }) {
   const [sortBy, setSortBy] = useState('date-desc');
@@ -112,8 +113,12 @@ function ExpenseList({ expenses, onEdit, onDelete }) {
           )}
 
           <div className="expense-actions">
-            <button className="btn btn-secondary btn-sm" onClick={() => onEdit(expense)}>Edit</button>
-            <button className="btn btn-danger btn-sm" onClick={() => onDelete(expense.id)}>Delete</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => onEdit(expense)}>
+              <Pencil size={13} /> Edit
+            </button>
+            <button className="btn btn-danger btn-sm" onClick={() => onDelete(expense.id)}>
+              <Trash2 size={13} /> Delete
+            </button>
           </div>
         </div>
       ))}

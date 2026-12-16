@@ -11,6 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { showToast } from '../components/Toast';
 import { exportTripCsv } from '../utils/exportCsv';
+import { ArrowLeft, Download, Trash2, Plus, Pencil, Check, X } from 'lucide-react';
 
 function TripPage() {
   const { tripId } = useParams();
@@ -154,7 +155,7 @@ function TripPage() {
 
   return (
     <div className="trip-page">
-      <Link to="/" className="back-link">&larr; All Trips</Link>
+      <Link to="/" className="back-link"><ArrowLeft size={14} /> All Trips</Link>
       <div className="trip-header-section">
         {editingTrip ? (
           <div className="trip-edit-form">
@@ -167,8 +168,8 @@ function TripPage() {
                 onChange={(e) => setEditDest(e.target.value)} placeholder="Destination (optional)" />
             </div>
             <div className="trip-edit-actions">
-              <button className="btn btn-primary btn-sm" onClick={saveEditTrip}>Save</button>
-              <button className="btn btn-secondary btn-sm" onClick={() => setEditingTrip(false)}>Cancel</button>
+              <button className="btn btn-primary btn-sm" onClick={saveEditTrip}><Check size={14} /> Save</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setEditingTrip(false)}><X size={14} /> Cancel</button>
             </div>
           </div>
         ) : (
@@ -176,16 +177,20 @@ function TripPage() {
             <div className="trip-title-group" onClick={startEditTrip} title="Click to edit trip details">
               <h2>{trip.name}</h2>
               {trip.destination && <p className="trip-destination">{trip.destination}</p>}
-              <span className="edit-hint">Click to edit</span>
+              <span className="edit-hint"><Pencil size={10} style={{ verticalAlign: '-1px', marginRight: '3px' }} />Click to edit</span>
             </div>
             <div className="trip-header-actions">
               {expenses.length > 0 && (
                 <button className="btn btn-secondary btn-sm" onClick={() => {
                   exportTripCsv(trip, expenses, balanceData);
                   showToast('CSV exported');
-                }}>Export CSV</button>
+                }}>
+                  <Download size={14} /> Export CSV
+                </button>
               )}
-              <button className="btn btn-danger btn-sm" onClick={handleDeleteTrip}>Delete Trip</button>
+              <button className="btn btn-danger btn-sm" onClick={handleDeleteTrip}>
+                <Trash2 size={14} /> Delete Trip
+              </button>
             </div>
           </div>
         )}
@@ -220,7 +225,7 @@ function TripPage() {
             ) : !showExpenseForm && !editingExpense ? (
               <button className="btn btn-primary add-expense-btn"
                 onClick={() => setShowExpenseForm(true)}>
-                + Add Expense
+                <Plus size={16} /> Add Expense
               </button>
             ) : (
               <ExpenseForm

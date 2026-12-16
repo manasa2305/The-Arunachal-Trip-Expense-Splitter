@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../services/api';
 import { showToast } from './Toast';
+import { UserPlus, X } from 'lucide-react';
 
 function ParticipantManager({ tripId, participants, onUpdate }) {
   const [name, setName] = useState('');
@@ -38,7 +39,7 @@ function ParticipantManager({ tripId, participants, onUpdate }) {
     }
   }
 
-  const colors = ['#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#be185d', '#65a30d'];
+  const colors = ['#6C3CE1', '#24A879', '#E5A630', '#E45B70', '#8B5CF6', '#0891B2', '#D946EF', '#059669'];
 
   return (
     <div className="participant-manager card">
@@ -60,7 +61,7 @@ function ParticipantManager({ tripId, participants, onUpdate }) {
               onClick={() => handleRemove(p.id)}
               title="Remove participant"
             >
-              &times;
+              <X size={14} />
             </button>
           </div>
         ))}
@@ -75,6 +76,7 @@ function ParticipantManager({ tripId, participants, onUpdate }) {
           placeholder="Add participant name"
         />
         <button type="submit" className="btn btn-primary btn-sm" disabled={loading}>
+          <UserPlus size={14} />
           {loading ? 'Adding...' : 'Add'}
         </button>
       </form>
