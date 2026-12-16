@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../services/api';
 import { formatRupees } from '../utils/format';
 import { showToast } from './Toast';
-import { ArrowRight, CheckCircle, CreditCard } from 'lucide-react';
+import { ArrowRight, CheckCircle, CreditCard, PartyPopper, Clock, Banknote, X } from 'lucide-react';
 
 function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
   const [recording, setRecording] = useState(null);
@@ -60,9 +60,15 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
     return `upi://pay?am=${amount}&cu=INR&tn=${note}`;
   }
 
+  function statusIcon(status) {
+    if (status === 'paid') return <CheckCircle size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />;
+    if (status === 'partial') return <Clock size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />;
+    return null;
+  }
+
   return (
     <div className="settlement-panel">
-      <h3>Settlement</h3>
+      <h3><Banknote size={18} style={{ verticalAlign: '-3px', marginRight: '6px', color: 'var(--color-primary)' }} />Settlement</h3>
       {error && <div className="error-banner">{error}</div>}
 
       {suggestions && suggestions.transfers.length > 0 && (
@@ -102,7 +108,10 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
 
       {suggestions && suggestions.transfers.length === 0 && (
         <div className="card">
-          <div className="empty-state-sm">
+          <div className="empty-state-sm settled-celebration">
+            <div className="settled-icon">
+              <PartyPopper size={32} />
+            </div>
             <p>All settled! No transfers needed.</p>
           </div>
         </div>
@@ -110,16 +119,19 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
 
       {settlements && settlements.length > 0 && (
         <div className="settlement-history card">
-          <h4>Settlement History</h4>
+          <h4><Clock size={15} style={{ verticalAlign: '-2px', marginRight: '6px' }} />Settlement History</h4>
           {settlements.map(s => (
             <div key={s.id} className="settlement-record">
               <div className="settlement-header-row">
                 <div>
-                  <strong>{s.payer_name}</strong> → <strong>{s.receiver_name}</strong>
+                  <strong>{s.payer_name}</strong>
+                  <ArrowRight size={14} style={{ verticalAlign: '-2px', margin: '0 4px', color: 'var(--color-text-secondary)' }} />
+                  <strong>{s.receiver_name}</strong>
                 </div>
                 <div className="settlement-amounts">
                   <span>{formatRupees(s.amount_paise)}</span>
                   <span className={`badge ${s.status === 'paid' ? 'badge-positive' : s.status === 'partial' ? 'badge-neutral' : 'badge-negative'}`}>
+                    {statusIcon(s.status)}
                     {s.status}
                   </span>
                 </div>
@@ -135,7 +147,7 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
                 <div className="payment-history">
                   {s.payments.map(p => (
                     <div key={p.id} className="payment-row">
-                      <span>Paid {formatRupees(p.amount_paise)}</span>
+                      <span><CheckCircle size={12} style={{ verticalAlign: '-1px', marginRight: '4px', color: 'var(--color-success)' }} />Paid {formatRupees(p.amount_paise)}</span>
                       {p.note && <span className="payment-note">{p.note}</span>}
                     </div>
                   ))}
@@ -154,18 +166,18 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
                       <div className="payment-form-actions">
                         <button className="btn btn-primary btn-sm" disabled={loading}
                           onClick={() => handleRecordPayment(s.id)}>
-                          {loading ? 'Recording...' : 'Record Payment'}
+                          {loading ? 'Recording...' : (<><CheckCircle size={13} /> Record Payment</>)}
                         </button>
                         <button className="btn btn-secondary btn-sm"
                           onClick={() => { setRecording(null); setPaymentAmount(''); setPaymentNote(''); }}>
-                          Cancel
+                          <X size={13} /> Cancel
                         </button>
                       </div>
                     </div>
                   ) : (
                     <button className="btn btn-secondary btn-sm"
                       onClick={() => setRecording(s.id)}>
-                      Record Partial Payment
+                      <Banknote size={13} style={{ marginRight: '4px' }} /> Record Partial Payment
                     </button>
                   )}
                 </>

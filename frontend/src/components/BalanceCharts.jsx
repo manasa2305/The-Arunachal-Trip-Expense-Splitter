@@ -2,11 +2,39 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
   PieChart, Pie, Cell, ResponsiveContainer,
 } from 'recharts';
+import { BarChart3, PieChart as PieChartIcon } from 'lucide-react';
 
 const COLORS = ['#6C3CE1', '#24A879', '#E5A630', '#E45B70', '#8B5CF6', '#0891B2', '#D946EF', '#059669'];
 
 function formatTooltipValue(value) {
   return `₹${(value / 100).toFixed(2)}`;
+}
+
+function CustomTooltip({ active, payload, label }) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-label">{label}</p>
+      {payload.map((entry, idx) => (
+        <p key={idx} className="chart-tooltip-value" style={{ color: entry.color }}>
+          {entry.name}: ₹{(entry.value / 100).toFixed(2)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function PieTooltip({ active, payload }) {
+  if (!active || !payload || payload.length === 0) return null;
+  const entry = payload[0];
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-label">{entry.name}</p>
+      <p className="chart-tooltip-value" style={{ color: entry.payload.fill }}>
+        ₹{(entry.value / 100).toFixed(2)}
+      </p>
+    </div>
+  );
 }
 
 function PieLegend({ data }) {
@@ -41,18 +69,22 @@ function BalanceCharts({ balances, expenses }) {
       value: e.total_amount_paise,
     }));
 
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor = isDark ? '#2E2B40' : '#EAE6F5';
+  const tickColor = isDark ? '#85829B' : undefined;
+
   return (
     <div className="balance-charts">
       <div className="chart-card card">
-        <h4>Paid vs Actual Share</h4>
+        <h4><BarChart3 size={16} style={{ verticalAlign: '-3px', marginRight: '6px', color: 'var(--color-primary)' }} />Paid vs Actual Share</h4>
         <p className="chart-subtitle">How much each person paid compared to their fair share</p>
         <div className="chart-wrapper">
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={barData} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#EAE6F5" />
-              <XAxis dataKey="name" tick={{ fontSize: 13 }} />
-              <YAxis tickFormatter={(v) => `₹${v / 100}`} tick={{ fontSize: 12 }} />
-              <Tooltip formatter={formatTooltipValue} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+              <XAxis dataKey="name" tick={{ fontSize: 13, fill: tickColor }} />
+              <YAxis tickFormatter={(v) => `₹${v / 100}`} tick={{ fontSize: 12, fill: tickColor }} />
+              <Tooltip content={<CustomTooltip />} />
               <Legend />
               <Bar dataKey="Paid" fill="#6C3CE1" radius={[6, 6, 0, 0]} />
               <Bar dataKey="Share" fill="#85829B" radius={[6, 6, 0, 0]} />
@@ -63,7 +95,7 @@ function BalanceCharts({ balances, expenses }) {
 
       {expenseData.length > 1 && (
         <div className="chart-card card">
-          <h4>Expense Breakdown</h4>
+          <h4><PieChartIcon size={16} style={{ verticalAlign: '-3px', marginRight: '6px', color: 'var(--color-primary)' }} />Expense Breakdown</h4>
           <p className="chart-subtitle">How the total trip cost is distributed across expenses</p>
           <div className="chart-wrapper pie-chart-wrapper">
             <ResponsiveContainer width="100%" height={250}>
@@ -83,7 +115,7 @@ function BalanceCharts({ balances, expenses }) {
                     <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={formatTooltipValue} />
+                <Tooltip content={<PieTooltip />} />
               </PieChart>
             </ResponsiveContainer>
             <PieLegend data={expenseData} />
