@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../services/api';
+import { Receipt, Calendar, Users, Tag, Percent, Plus, X, ShoppingBag, Save } from 'lucide-react';
 
 function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onCancelEdit }) {
   const isEditing = !!editingExpense;
@@ -159,6 +160,12 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
     }, 0);
   }
 
+  const splitTypeConfig = [
+    { key: 'equal', label: 'Equal Split', icon: Users },
+    { key: 'subset', label: 'Subset Split', icon: Users },
+    { key: 'itemized', label: 'Itemized Bill', icon: Receipt },
+  ];
+
   if (participants.length < 1) {
     return (
       <div className="card">
@@ -198,7 +205,7 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
         </div>
 
         <div className="form-group">
-          <label>Date</label>
+          <label><Calendar size={13} style={{ verticalAlign: '-2px', marginRight: '4px' }} />Date</label>
           <input className="form-input" type="date" value={expenseDate}
             onChange={(e) => setExpenseDate(e.target.value)} />
         </div>
@@ -207,11 +214,12 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
       <div className="form-group">
         <label>Split Type *</label>
         <div className="split-type-selector">
-          {['equal', 'subset', 'itemized'].map(type => (
-            <button key={type} type="button"
-              className={`split-type-btn ${splitType === type ? 'active' : ''}`}
-              onClick={() => setSplitType(type)}>
-              {type === 'equal' ? 'Equal Split' : type === 'subset' ? 'Subset Split' : 'Itemized Bill'}
+          {splitTypeConfig.map(({ key, label, icon: Icon }) => (
+            <button key={key} type="button"
+              className={`split-type-btn ${splitType === key ? 'active' : ''}`}
+              onClick={() => setSplitType(key)}>
+              <Icon size={14} style={{ marginRight: '4px', verticalAlign: '-2px' }} />
+              {label}
             </button>
           ))}
         </div>
@@ -228,6 +236,7 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
 
       {splitType === 'equal' && (
         <div className="split-info">
+          <Users size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />
           Splits equally among all {participants.length} participants
           {totalAmount && parseFloat(totalAmount) > 0 && (
             <span> — ₹{(parseFloat(totalAmount) / participants.length).toFixed(2)} each</span>
@@ -259,14 +268,14 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
 
       {splitType === 'itemized' && (
         <div className="itemized-section">
-          <label className="section-label">Menu Items</label>
+          <label className="section-label"><ShoppingBag size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />Menu Items</label>
           {items.map((item, idx) => (
             <div key={idx} className="item-entry">
               <div className="item-header">
                 <span className="item-number">Item {idx + 1}</span>
                 {items.length > 1 && (
                   <button type="button" className="btn-icon" onClick={() => removeItem(idx)}>
-                    &times;
+                    <X size={16} />
                   </button>
                 )}
               </div>
@@ -285,7 +294,7 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
                     placeholder="e.g. 600" />
                 </div>
                 <div className="form-group">
-                  <label>GST %</label>
+                  <label><Percent size={12} style={{ verticalAlign: '-1px', marginRight: '3px' }} />GST %</label>
                   <input className="form-input" type="number" step="0.01" min="0" max="100"
                     value={item.tax_rate}
                     onChange={(e) => updateItem(idx, 'tax_rate', e.target.value)}
@@ -315,16 +324,17 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
             </div>
           ))}
           <button type="button" className="btn btn-secondary" onClick={addItem}>
-            + Add Item
+            <Plus size={14} style={{ marginRight: '4px' }} /> Add Item
           </button>
           <div className="itemized-total">
+            <Receipt size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />
             Bill Total: ₹{computeItemizedTotal().toFixed(2)}
           </div>
         </div>
       )}
 
       <div className="coupon-section">
-        <label className="section-label">Coupon / Cashback (optional)</label>
+        <label className="section-label"><Tag size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />Coupon / Cashback (optional)</label>
         <div className="form-row-2col">
           <div className="form-group">
             <label>Coupon Code</label>
@@ -358,10 +368,16 @@ function ExpenseForm({ tripId, participants, onExpenseAdded, editingExpense, onC
 
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? 'Saving...' : isEditing ? 'Update Expense' : 'Add Expense'}
+          {loading ? 'Saving...' : isEditing ? (
+            <><Save size={14} style={{ marginRight: '4px' }} /> Update Expense</>
+          ) : (
+            <><Plus size={14} style={{ marginRight: '4px' }} /> Add Expense</>
+          )}
         </button>
         {isEditing && (
-          <button type="button" className="btn btn-secondary" onClick={resetForm}>Cancel</button>
+          <button type="button" className="btn btn-secondary" onClick={resetForm}>
+            <X size={14} style={{ marginRight: '4px' }} /> Cancel
+          </button>
         )}
       </div>
     </form>

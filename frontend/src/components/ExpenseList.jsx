@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatRupees, formatDate } from '../utils/format';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Receipt, Tag } from 'lucide-react';
 
 function ExpenseList({ expenses, onEdit, onDelete }) {
   const [sortBy, setSortBy] = useState('date-desc');
@@ -68,7 +68,7 @@ function ExpenseList({ expenses, onEdit, onDelete }) {
 
           {expense.cashback_paise > 0 && (
             <div className="coupon-badge">
-              {expense.coupon_code && <span className="badge badge-coupon">{expense.coupon_code}</span>}
+              {expense.coupon_code && <span className="badge badge-coupon"><Tag size={11} style={{ verticalAlign: '-1px', marginRight: '3px' }} />{expense.coupon_code}</span>}
               <span className="cashback-tag">Cashback: {formatRupees(expense.cashback_paise)}</span>
               <span className="effective-tag">Effective: {formatRupees(expense.total_amount_paise - expense.cashback_paise)}</span>
             </div>
@@ -87,7 +87,7 @@ function ExpenseList({ expenses, onEdit, onDelete }) {
 
           {expense.split_type === 'itemized' && expense.items && (
             <details className="itemized-details">
-              <summary>View itemized breakdown</summary>
+              <summary><Receipt size={13} style={{ verticalAlign: '-2px', marginRight: '4px' }} />View itemized breakdown</summary>
               <div className="items-breakdown">
                 {expense.items.map(item => (
                   <div key={item.id} className="item-breakdown-row">

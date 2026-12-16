@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MapPinOff, Home } from 'lucide-react';
 
 function NotFoundPage() {
   const navigate = useNavigate();
@@ -10,9 +11,14 @@ function NotFoundPage() {
 
   return (
     <div className="error-page">
+      <div className="error-page-icon">
+        <MapPinOff size={48} />
+      </div>
       <h2>404 — Page Not Found</h2>
       <p>The page you're looking for doesn't exist.</p>
-      <button className="btn btn-primary" onClick={() => navigate('/')}>Go Home</button>
+      <button className="btn btn-primary" onClick={() => navigate('/')}>
+        <Home size={14} style={{ marginRight: '4px' }} /> Go Home
+      </button>
     </div>
   );
 }

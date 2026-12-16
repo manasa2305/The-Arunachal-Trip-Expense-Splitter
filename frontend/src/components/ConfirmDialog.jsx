@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 function ConfirmDialog({ message, onConfirm, onCancel, confirmLabel = 'Delete', danger = true }) {
   const cancelRef = useRef(null);
@@ -15,6 +16,11 @@ function ConfirmDialog({ message, onConfirm, onCancel, confirmLabel = 'Delete', 
   return (
     <div className="confirm-overlay" onClick={onCancel}>
       <div className="confirm-dialog" onClick={e => e.stopPropagation()} role="alertdialog" aria-modal="true">
+        {danger && (
+          <div className="confirm-icon">
+            <AlertTriangle size={28} />
+          </div>
+        )}
         <p className="confirm-message">{message}</p>
         <div className="confirm-actions">
           <button ref={cancelRef} className="btn btn-secondary btn-sm" onClick={onCancel}>Cancel</button>
