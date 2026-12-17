@@ -1,4 +1,4 @@
-# The Arunachal Trip Expense Splitter
+# TripTally
 
 A full-stack web application for tracking shared trip expenses, calculating balances, and determining minimum-transfer settlements. Built for the CodeChef VIT Chennai Web Development Recruitment Task.
 
@@ -77,6 +77,7 @@ A full-stack web application for tracking shared trip expenses, calculating bala
 ```bash
 git clone https://github.com/manasa2305/The-Arunachal-Trip-Expense-Splitter.git
 cd The-Arunachal-Trip-Expense-Splitter
+
 ```
 
 ### 2. Set Up PostgreSQL
@@ -84,10 +85,10 @@ cd The-Arunachal-Trip-Expense-Splitter
 Create the database and user:
 
 ```sql
-CREATE DATABASE arunachal_trip_splitter;
+CREATE DATABASE triptally;
 CREATE USER appuser WITH PASSWORD 'your_password_here';
-GRANT ALL PRIVILEGES ON DATABASE arunachal_trip_splitter TO appuser;
-\c arunachal_trip_splitter
+GRANT ALL PRIVILEGES ON DATABASE triptally TO appuser;
+\c triptally
 GRANT ALL ON SCHEMA public TO appuser;
 ```
 
@@ -100,7 +101,7 @@ cp .env.example backend/.env
 Edit `backend/.env` with your database credentials:
 
 ```
-DATABASE_URL=postgresql://appuser:your_password_here@localhost:5432/arunachal_trip_splitter
+DATABASE_URL=postgresql://appuser:your_password_here@localhost:5432/triptally
 PORT=5000
 NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
@@ -137,7 +138,7 @@ Navigate to [http://localhost:5173](http://localhost:5173)
 
 ### 7. Load Sample Data (Optional)
 
-Click the "Try Sample Trip" button on the homepage, or call the API directly:
+Click the "Load Sample Trip" button on the homepage, or call the API directly:
 
 ```bash
 curl -X POST http://localhost:5000/api/trips/seed-sample
@@ -369,7 +370,7 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: arunachal_trip_splitter
+      POSTGRES_DB: triptally
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: your_password_here
     volumes:
@@ -381,7 +382,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql://appuser:your_password_here@db:5432/arunachal_trip_splitter
+      DATABASE_URL: postgresql://appuser:your_password_here@db:5432/triptally
       PORT: 5000
       NODE_ENV: production
       FRONTEND_URL: http://localhost:5173

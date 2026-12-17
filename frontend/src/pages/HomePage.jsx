@@ -16,7 +16,7 @@ function HomePage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = 'Trip Splitter — Split expenses, not friendships';
+    document.title = 'TripTally — Split expenses, not friendships';
   }, []);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ function HomePage() {
       <div className="sample-trip-section">
         <button className="btn btn-secondary" onClick={handleLoadSample} disabled={loadingSample}>
           <Sparkles size={15} />
-          {loadingSample ? 'Loading...' : 'Load Sample Arunachal Trip'}
+          {loadingSample ? 'Loading...' : 'Load Sample Trip'}
         </button>
         <span className="sample-hint">Load the PDF worked example with pre-filled data</span>
       </div>

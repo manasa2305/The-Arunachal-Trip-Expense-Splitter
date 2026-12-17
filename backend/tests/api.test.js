@@ -62,10 +62,10 @@ describe('Trip CRUD', () => {
   it('PUT /api/trips/:tripId updates a trip', async () => {
     const res = await request(app)
       .put(`/api/trips/${tripId}`)
-      .send({ name: 'The Arunachal Trip', destination: 'Arunachal Pradesh' });
+      .send({ name: 'Arunachal Adventure', destination: 'Arunachal Pradesh' });
 
     expect(res.status).toBe(200);
-    expect(res.body.trip.name).toBe('The Arunachal Trip');
+    expect(res.body.trip.name).toBe('Arunachal Adventure');
     expect(res.body.trip.destination).toBe('Arunachal Pradesh');
   });
 });
@@ -455,7 +455,7 @@ describe('Sample Trip Seeder', () => {
   it('POST /api/trips/seed-sample creates the PDF example', async () => {
     const res = await request(app).post('/api/trips/seed-sample');
     expect(res.status).toBe(201);
-    expect(res.body.trip.name).toBe('The Arunachal Trip');
+    expect(res.body.trip.name).toBe('Arunachal Adventure');
 
     const seedTripId = res.body.trip.id;
 

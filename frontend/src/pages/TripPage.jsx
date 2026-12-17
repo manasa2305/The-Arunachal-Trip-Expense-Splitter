@@ -62,7 +62,7 @@ function TripPage() {
   }, [loadTripData]);
 
   useEffect(() => {
-    document.title = trip ? `${trip.name} — Trip Splitter` : 'Loading... — Trip Splitter';
+    document.title = trip ? `${trip.name} — TripTally` : 'Loading... — TripTally';
   }, [trip]);
 
   function handleDeleteExpense(expenseId) {

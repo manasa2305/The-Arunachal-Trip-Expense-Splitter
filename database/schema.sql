@@ -1,4 +1,4 @@
--- Arunachal Trip Expense Splitter - Database Schema
+-- TripTally - Database Schema
 -- All monetary values stored in paise (integer) to avoid floating-point errors
 
 CREATE TABLE IF NOT EXISTS trips (

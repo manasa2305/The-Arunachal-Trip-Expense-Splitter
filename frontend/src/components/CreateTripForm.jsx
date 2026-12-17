@@ -48,7 +48,7 @@ function CreateTripForm({ onTripCreated }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={() => setTouched(prev => ({ ...prev, name: true }))}
-            placeholder="e.g. The Arunachal Trip"
+            placeholder="e.g. Weekend Getaway"
             required
             aria-invalid={!!nameError}
             aria-describedby={nameError ? 'trip-name-err' : undefined}
@@ -63,7 +63,7 @@ function CreateTripForm({ onTripCreated }) {
             type="text"
             value={destination}
             onChange={(e) => setDestination(e.target.value)}
-            placeholder="e.g. Arunachal Pradesh"
+            placeholder="e.g. Goa"
           />
         </div>
         <button type="submit" className="btn btn-primary" disabled={loading}>

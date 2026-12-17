@@ -1,7 +1,7 @@
 {
-  "name": "arunachal-trip-splitter-backend",
+  "name": "triptally-backend",
   "version": "1.0.0",
-  "description": "Backend API for the Arunachal Trip Expense Splitter",
+  "description": "Backend API for TripTally — split trip expenses fairly",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

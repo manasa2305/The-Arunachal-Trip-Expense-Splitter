@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../hooks/useTheme';
-import { Mountain, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 
 function Layout({ children }) {
   const { theme, toggleTheme } = useTheme();
@@ -11,8 +11,8 @@ function Layout({ children }) {
       <header className="app-header">
         <div className="header-content">
           <Link to="/" className="logo-link">
-            <Mountain size={22} strokeWidth={2.5} />
-            <h1 className="logo-text">Trip Splitter</h1>
+            <img src="/favicon.svg" alt="" width="24" height="24" />
+            <h1 className="logo-text">TripTally</h1>
           </Link>
           <div className="header-right">
             <p className="tagline">Split expenses, not friendships</p>
@@ -26,7 +26,7 @@ function Layout({ children }) {
         {children}
       </main>
       <footer className="app-footer">
-        <p>Arunachal Trip Expense Splitter</p>
+        <p>TripTally</p>
       </footer>
     </div>
   );

@@ -4,7 +4,7 @@ import * as expenseService from '../services/expenseService.js';
 
 export async function seedSampleTrip(req, res, next) {
   try {
-    const trip = await tripService.createTrip('The Arunachal Trip', 'Arunachal Pradesh');
+    const trip = await tripService.createTrip('Arunachal Adventure', 'Arunachal Pradesh');
 
     const aarav = await participantService.addParticipant(trip.id, 'Aarav');
     const bhavya = await participantService.addParticipant(trip.id, 'Bhavya');
@@ -57,7 +57,7 @@ export async function seedSampleTrip(req, res, next) {
     });
 
     res.status(201).json({
-      message: 'Sample Arunachal trip loaded successfully',
+      message: 'Sample trip loaded successfully',
       trip,
     });
   } catch (err) {
