@@ -60,6 +60,13 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
     return `upi://pay?am=${amount}&cu=INR&tn=${note}`;
   }
 
+  const filteredTransfers = suggestions ? suggestions.transfers.filter(t => {
+    if (!settlements || settlements.length === 0) return true;
+    return !settlements.some(
+      s => s.payer_id === t.from_id && s.receiver_id === t.to_id && s.amount_paise === t.amount_paise
+    );
+  }) : [];
+
   function statusIcon(status) {
     if (status === 'paid') return <CheckCircle size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />;
     if (status === 'partial') return <Clock size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />;
@@ -71,14 +78,14 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
       <h3><Banknote size={18} style={{ verticalAlign: '-3px', marginRight: '6px', color: 'var(--color-primary)' }} />Settlement</h3>
       {error && <div className="error-banner">{error}</div>}
 
-      {suggestions && suggestions.transfers.length > 0 && (
+      {suggestions && filteredTransfers.length > 0 && (
         <div className="settlement-suggestions card">
-          <h4>Suggested Transfers (Minimum {suggestions.transfer_count})</h4>
+          <h4>Suggested Transfers ({filteredTransfers.length} remaining)</h4>
           <p className="settlement-total">
-            Total to settle: {formatRupees(suggestions.total_settled_paise)}
+            Total to settle: {formatRupees(filteredTransfers.reduce((sum, t) => sum + t.amount_paise, 0))}
           </p>
           <div className="transfer-list">
-            {suggestions.transfers.map((t, idx) => (
+            {filteredTransfers.map((t, idx) => (
               <div key={idx} className="transfer-card">
                 <div className="transfer-flow">
                   <span className="transfer-from">{t.from_name}</span>
@@ -106,7 +113,7 @@ function SettlementPanel({ tripId, suggestions, settlements, onUpdate }) {
         </div>
       )}
 
-      {suggestions && suggestions.transfers.length === 0 && (
+      {suggestions && filteredTransfers.length === 0 && (
         <div className="card">
           <div className="empty-state-sm settled-celebration">
             <div className="settled-icon">
