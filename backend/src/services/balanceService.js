@@ -31,13 +31,33 @@ export async function getTripBalances(tripId) {
     );
     const totalSharePaise = parseInt(shareResult.rows[0].total_share);
 
-    const netBalancePaise = totalPaidPaise - totalSharePaise;
+    const settledOutResult = await query(
+      `SELECT COALESCE(SUM(sp.amount_paise), 0) AS total
+       FROM settlement_payments sp
+       JOIN settlements s ON sp.settlement_id = s.id
+       WHERE s.payer_id = $1 AND s.trip_id = $2`,
+      [participant.id, tripId]
+    );
+    const settledOutPaise = parseInt(settledOutResult.rows[0].total);
+
+    const settledInResult = await query(
+      `SELECT COALESCE(SUM(sp.amount_paise), 0) AS total
+       FROM settlement_payments sp
+       JOIN settlements s ON sp.settlement_id = s.id
+       WHERE s.receiver_id = $1 AND s.trip_id = $2`,
+      [participant.id, tripId]
+    );
+    const settledInPaise = parseInt(settledInResult.rows[0].total);
+
+    const netBalancePaise = totalPaidPaise - totalSharePaise + settledOutPaise - settledInPaise;
 
     balances.push({
       participant_id: participant.id,
       participant_name: participant.name,
       total_paid_paise: totalPaidPaise,
       total_share_paise: totalSharePaise,
+      settled_out_paise: settledOutPaise,
+      settled_in_paise: settledInPaise,
       net_balance_paise: netBalancePaise,
       status: netBalancePaise > 0 ? 'gets_back' : netBalancePaise < 0 ? 'owes' : 'settled',
     });
