@@ -29,7 +29,7 @@ function HomePage() {
       const data = await api.getTrips();
       setTrips(data.trips || []);
     } catch (err) {
-      setError('Could not load trips. Make sure the backend is running on port 5000.');
+      setError(`Could not load trips: ${err.message}`);
     } finally {
       setLoading(false);
     }
