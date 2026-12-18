@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { ensureDatabaseInitialized } from './config/initDb.js';
 import tripRoutes from './routes/tripRoutes.js';
 import participantRoutes from './routes/participantRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
@@ -32,6 +33,12 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Create tables on first use. On Vercel, this file is the entry point and
+// server.js never runs, so this is what sets up a fresh database.
+app.use('/api', (req, res, next) => {
+  ensureDatabaseInitialized().then(() => next(), next);
 });
 
 app.use('/api/trips', tripRoutes);
