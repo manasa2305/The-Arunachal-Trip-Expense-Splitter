@@ -1,7 +1,43 @@
-import { query } from './database.js';
+import pool from './database.js';
+
+// Every instance takes the same advisory lock, so only one of them creates
+// tables at a time. Without it, parallel cold starts against an empty database
+// fail with "duplicate key" or "already exists" errors. Any fixed number works.
+const INIT_LOCK_KEY = 20261218;
+
+let initPromise = null;
+
+/**
+ * Creates the tables once per process (on Vercel: once per function
+ * instance), on first use. A failed attempt isn't cached, so the next request
+ * retries it.
+ */
+export function ensureDatabaseInitialized() {
+  if (!process.env.DATABASE_URL) {
+    const err = new Error(
+      'DATABASE_URL is not set. Connect a database (on Vercel: Storage → Neon), then redeploy.'
+    );
+    err.statusCode = 503;
+    return Promise.reject(err);
+  }
+  if (!initPromise) {
+    initPromise = initializeDatabase().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
 
 export async function initializeDatabase() {
+  const client = await pool.connect();
+  const query = (text, params) => client.query(text, params);
   try {
+    await query('BEGIN');
+    // Transaction-scoped lock: released on COMMIT or ROLLBACK, and safe behind
+    // transaction-mode poolers such as Neon's pooled connection string.
+    await query('SELECT pg_advisory_xact_lock($1)', [INIT_LOCK_KEY]);
+
     await query(`
       CREATE TABLE IF NOT EXISTS trips (
         id SERIAL PRIMARY KEY,
@@ -36,13 +72,15 @@ export async function initializeDatabase() {
       )
     `);
 
+    // Columns added after the first release. IF NOT EXISTS makes these safe to
+    // re-run on databases that already have them.
     await query(`
       ALTER TABLE expenses ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(100) DEFAULT ''
-    `).catch(() => {});
+    `);
 
     await query(`
       ALTER TABLE expenses ADD COLUMN IF NOT EXISTS cashback_paise INTEGER NOT NULL DEFAULT 0
-    `).catch(() => {});
+    `);
 
     await query(`
       CREATE TABLE IF NOT EXISTS expense_shares (
@@ -100,9 +138,13 @@ export async function initializeDatabase() {
       )
     `);
 
+    await query('COMMIT');
     console.log('Database tables initialized successfully');
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('Database initialization failed:', err.message);
     throw err;
+  } finally {
+    client.release();
   }
 }

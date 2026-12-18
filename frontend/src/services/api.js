@@ -13,6 +13,15 @@ async function request(endpoint, options = {}) {
 
   const response = await fetch(url, config);
 
+  // Every API route returns JSON. Anything else (usually an HTML page) means
+  // the request never reached the backend, e.g. the backend isn't deployed.
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      `The API at ${API_BASE} returned ${contentType.split(';')[0] || 'no content'} instead of JSON. Is the backend running?`
+    );
+  }
+
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Request failed' }));
     throw new Error(error.error || `HTTP ${response.status}`);

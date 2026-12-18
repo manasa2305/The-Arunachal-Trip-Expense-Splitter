@@ -343,7 +343,7 @@ The root `vercel.json` uses [Vercel Services](https://vercel.com/docs/services) 
 
 Because the frontend and API share an origin, there is no CORS setup and no `VITE_API_URL` to set.
 
-> **Note:** On Vercel the backend entry point is `backend/src/app.js`, not `server.js`, so tables are **not** created automatically on startup. Run `database/schema.sql` once, as shown below.
+> **Note:** Tables are created automatically on the first API request after the database is connected (on Vercel, `server.js` doesn't run, so the backend does this on first use). There is no SQL to run by hand.
 
 #### 1. Import the project
 
@@ -353,10 +353,9 @@ Because the frontend and API share an origin, there is no CORS setup and no `VIT
 
 #### 2. Connect the database (Neon)
 
-1. In the project, open **Storage → Create Database → Neon** and connect it. This adds a pooled `DATABASE_URL`, which the backend already reads.
-2. In the Neon console's **SQL Editor**, run the contents of `database/schema.sql` (or run `psql "$DATABASE_URL" -f database/schema.sql`).
-3. **Redeploy** the project. Environment variables only apply to new deployments.
-4. Open the site, click **Load Sample Trip**, open the trip and refresh the page.
+1. In the project, open **Storage → Create Database → Neon** and connect it to all environments. This adds a pooled `DATABASE_URL`, which the backend already reads.
+2. **Redeploy** the project. Environment variables only apply to new deployments.
+3. Open the site. The first request creates the tables, so the trip list loads (empty). Click **Load Sample Trip**, open the trip and refresh the page.
 
 Keep `sslmode=require` in the connection string: `pg` then verifies the database's TLS certificate, which Neon's certificates pass. Providers whose certificates aren't publicly trusted (such as Supabase's pooler) fail this check with `self-signed certificate in certificate chain`.
 
@@ -364,7 +363,7 @@ Keep `sslmode=require` in the connection string: `pg` then verifies the database
 
 Use this if you want to deploy or roll back the frontend and backend independently.
 
-1. **Backend:** import the repository with **Root Directory** `backend` (preset **Express**). Connect Neon and run `schema.sql` as above.
+1. **Backend:** import the repository with **Root Directory** `backend` (preset **Express**). Connect Neon and redeploy as above.
 2. **Frontend:** import it again with **Root Directory** `frontend` (preset **Vite**) and set `VITE_API_URL=https://<backend-project>.vercel.app/api`. Vite inlines this value at build time, so redeploy after changing it. `frontend/vercel.json` provides the `index.html` fallback.
 3. **CORS:** in the backend project, set `FRONTEND_URL=https://<frontend-project>.vercel.app` (several origins can be comma-separated) and redeploy.
 
@@ -374,9 +373,9 @@ Use each project's **production** domain (Settings → Domains). Per-deployment 
 
 | Symptom | Fix |
 |---------|-----|
-| Every path returns 404, or `/api` isn't reached | The project's preset isn't **Services**. Set it under Settings → Build and Deployment → Framework Preset, then redeploy. |
-| `relation "trips" does not exist` | `database/schema.sql` hasn't been run on this database. |
-| `DATABASE_URL` is undefined | The database was connected after the last deployment. Redeploy. |
+| "The API at /api returned text/html instead of JSON" | The backend isn't deployed: `/api` is being served by the frontend. Under Settings → Build and Deployment, clear **Root Directory** (use `./`) and set **Framework Preset** to **Services**, then redeploy. |
+| Every path returns 404 | Same cause: the project's preset isn't **Services**. |
+| "DATABASE_URL is not set" | No database is connected, or it was connected after the last deployment. Connect Neon under Storage and redeploy. |
 | `self-signed certificate in certificate chain` | The database provider's certificate isn't publicly trusted. Use Neon, or supply the provider's CA certificate. |
 | Two-project setup: CORS error, or calls go to the wrong host | `VITE_API_URL` (frontend) or `FRONTEND_URL` (backend) is missing or doesn't match exactly. Fix it and redeploy that project. |
 
