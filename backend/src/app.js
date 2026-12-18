@@ -15,8 +15,16 @@ const app = express();
 
 app.use(securityHeaders);
 
+// FRONTEND_URL may hold one origin or a comma-separated list
+// (e.g. the Vercel production URL plus a custom domain). Trailing slashes are
+// stripped because browsers send the Origin header without one.
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: allowedOrigins,
   credentials: true,
 }));
 
