@@ -1,4 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Defaults to the same origin. In development, Vite proxies /api to the
+// backend on port 5000 (see vite.config.js); on Vercel, the root vercel.json
+// routes /api to the backend service. Set VITE_API_URL only when the backend
+// is hosted on a different origin.
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
