@@ -1,20 +1,28 @@
-// Defaults to the same origin. In development, Vite proxies /api to the
-// backend on port 5000 (see vite.config.js); on Vercel, the root vercel.json
-// routes /api to the backend service. Set VITE_API_URL only when the backend
-// is hosted on a different origin.
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
+
+function getAuthHeaders() {
+  const token = localStorage.getItem('triptally_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
   const config = {
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+      ...options.headers,
+    },
     ...options,
+  };
+  config.headers = {
+    'Content-Type': 'application/json',
+    ...getAuthHeaders(),
+    ...options.headers,
   };
 
   const response = await fetch(url, config);
 
-  // Every API route returns JSON. Anything else (usually an HTML page) means
-  // the request never reached the backend, e.g. the backend isn't deployed.
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     throw new Error(
@@ -34,11 +42,27 @@ export const api = {
   // Health
   health: () => request('/health'),
 
+  // Auth
+  register: (data) => request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+  login: (data) => request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+  getProfile: () => request('/auth/profile'),
+  changePassword: (data) => request('/auth/password', { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Membership
+  getMyTrips: () => request('/membership/my-trips'),
+  redeemInvite: (data) => request('/membership/redeem', { method: 'POST', body: JSON.stringify(data) }),
+  createInvite: (tripId, data) =>
+    request(`/membership/trips/${tripId}/invites`, { method: 'POST', body: JSON.stringify(data) }),
+  createAllInvites: (tripId) =>
+    request(`/membership/trips/${tripId}/invites/all`, { method: 'POST' }),
+  getInvites: (tripId) => request(`/membership/trips/${tripId}/invites`),
+  getLinkedParticipants: (tripId) => request(`/membership/trips/${tripId}/linked`),
+  revokeInvite: (inviteId) => request(`/membership/invites/${inviteId}`, { method: 'DELETE' }),
+
   // Trips
   getTrips: () => request('/trips'),
   getTrip: (id) => request(`/trips/${id}`),
   createTrip: (data) => request('/trips', { method: 'POST', body: JSON.stringify(data) }),
-
   updateTrip: (id, data) => request(`/trips/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteTrip: (id) => request(`/trips/${id}`, { method: 'DELETE' }),
 
