@@ -10,6 +10,7 @@ import expenseRoutes from './routes/expenseRoutes.js';
 import balanceRoutes from './routes/balanceRoutes.js';
 import settlementRoutes from './routes/settlementRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import inviteRoutes from './routes/inviteRoutes.js';
 
 dotenv.config();
 
@@ -43,6 +44,7 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/membership', inviteRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/trips', participantRoutes);
 app.use('/api/trips', expenseRoutes);
