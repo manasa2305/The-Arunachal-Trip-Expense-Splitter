@@ -2,7 +2,8 @@ import * as tripService from '../services/tripService.js';
 
 export async function getTrips(req, res, next) {
   try {
-    const trips = await tripService.getAllTrips();
+    const userId = req.scopeToUser && req.user ? req.user.id : null;
+    const trips = await tripService.getAllTrips(userId);
     res.json({ trips });
   } catch (err) {
     next(err);

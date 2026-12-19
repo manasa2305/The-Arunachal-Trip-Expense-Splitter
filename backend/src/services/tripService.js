@@ -1,6 +1,21 @@
 import { query } from '../config/database.js';
 
-export async function getAllTrips() {
+export async function getAllTrips(userId) {
+  if (userId) {
+    const result = await query(
+      `SELECT t.*,
+        (SELECT COUNT(*) FROM participants p WHERE p.trip_id = t.id) AS participant_count,
+        (SELECT COALESCE(SUM(e.total_amount_paise), 0) FROM expenses e WHERE e.trip_id = t.id) AS total_expense_paise
+       FROM trips t
+       JOIN participants p ON p.trip_id = t.id
+       JOIN user_participants up ON up.participant_id = p.id
+       WHERE up.user_id = $1
+       ORDER BY t.created_at DESC`,
+      [userId]
+    );
+    return result.rows;
+  }
+
   const result = await query(`
     SELECT t.*,
       (SELECT COUNT(*) FROM participants p WHERE p.trip_id = t.id) AS participant_count,
