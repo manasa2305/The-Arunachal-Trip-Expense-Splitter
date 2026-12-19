@@ -1,4 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Defaults to the same origin. In development, Vite proxies /api to the
+// backend on port 5000 (see vite.config.js); on Vercel, the root vercel.json
+// routes /api to the backend service. Set VITE_API_URL only when the backend
+// is hosted on a different origin.
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
@@ -8,6 +12,15 @@ async function request(endpoint, options = {}) {
   };
 
   const response = await fetch(url, config);
+
+  // Every API route returns JSON. Anything else (usually an HTML page) means
+  // the request never reached the backend, e.g. the backend isn't deployed.
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      `The API at ${API_BASE} returned ${contentType.split(';')[0] || 'no content'} instead of JSON. Is the backend running?`
+    );
+  }
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Request failed' }));

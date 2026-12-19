@@ -1,5 +1,5 @@
 import app from './app.js';
-import { initializeDatabase } from './config/initDb.js';
+import { ensureDatabaseInitialized } from './config/initDb.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 5000;
 
 async function start() {
   try {
-    await initializeDatabase();
+    await ensureDatabaseInitialized();
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
       console.log(`Health check: http://localhost:${PORT}/api/health`);
