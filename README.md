@@ -57,10 +57,12 @@ A full-stack web application for tracking shared trip expenses, calculating bala
 │   │   ├── utils/            # Formatting helpers
 │   │   ├── App.jsx           # Router setup
 │   │   └── main.jsx          # Entry point
-│   └── index.html
+│   ├── index.html
+│   └── vercel.json           # SPA fallback (two-project Vercel setup)
 ├── database/
 │   ├── schema.sql            # Full database schema (8 tables)
 │   └── seed.sql              # Sample seed data
+├── vercel.json               # Vercel Services config (single-project deploy)
 └── .env.example              # Environment variable template
 ```
 
@@ -330,34 +332,52 @@ The seed data recreates the exact scenario from the assignment PDF:
    - **Build Command:** `npm install && npm run build`
    - **Publish Directory:** `dist`
 4. Add a **Rewrite Rule:** `/*` to `/index.html` (for client-side routing)
-5. Set the backend API URL in `frontend/src/services/api.js` or via an environment variable
+5. Set the environment variable `VITE_API_URL` to your backend URL followed by `/api` (e.g. `https://your-backend.onrender.com/api`)
 
-### Option B: Deploy on Vercel + Supabase
+### Option B: Deploy on Vercel + Neon (single project)
 
-#### Database (Supabase)
+The root `vercel.json` uses [Vercel Services](https://vercel.com/docs/services) (beta) to deploy both apps as **one** Vercel project on one domain:
 
-1. Create a project at [supabase.com](https://supabase.com)
-2. Run `database/schema.sql` in the Supabase SQL Editor
-3. Copy the connection string from Settings > Database
+- `/api/*` goes to the Express backend, which runs as a single Vercel Function.
+- Every other path goes to the Vite frontend, with a fallback to `index.html` so routes like `/trip/1` work on refresh.
 
-#### Backend (Vercel Serverless)
+Because the frontend and API share an origin, there is no CORS setup and no `VITE_API_URL` to set.
 
-1. Install Vercel CLI: `npm i -g vercel`
-2. Add a `vercel.json` in the `backend/` folder:
-   ```json
-   {
-     "version": 2,
-     "builds": [{ "src": "src/server.js", "use": "@vercel/node" }],
-     "routes": [{ "src": "/(.*)", "dest": "src/server.js" }]
-   }
-   ```
-3. Deploy: `cd backend && vercel`
-4. Set environment variables in the Vercel dashboard
+> **Note:** Tables are created automatically on the first API request after the database is connected (on Vercel, `server.js` doesn't run, so the backend does this on first use). There is no SQL to run by hand.
 
-#### Frontend (Vercel)
+#### 1. Import the project
 
-1. Deploy: `cd frontend && vercel`
-2. Update the API base URL to point to your backend deployment
+1. On [vercel.com/new](https://vercel.com/new), import this repository.
+2. Leave **Root Directory** as `./` and set **Application Preset** to **Services**. Vercel reads the service definitions from `vercel.json`.
+3. Deploy. No environment variables are needed for the first deployment: `https://<project>.vercel.app/api/health` should return `{"status":"ok"}` and the site should load. Data appears once the database is connected.
+
+#### 2. Connect the database (Neon)
+
+1. In the project, open **Storage → Create Database → Neon** and connect it to all environments. This adds a pooled `DATABASE_URL`, which the backend already reads.
+2. **Redeploy** the project. Environment variables only apply to new deployments.
+3. Open the site. The first request creates the tables, so the trip list loads (empty). Click **Load Sample Trip**, open the trip and refresh the page.
+
+Keep `sslmode=require` in the connection string: `pg` then verifies the database's TLS certificate, which Neon's certificates pass. Providers whose certificates aren't publicly trusted (such as Supabase's pooler) fail this check with `self-signed certificate in certificate chain`.
+
+#### Alternative: two separate Vercel projects
+
+Use this if you want to deploy or roll back the frontend and backend independently.
+
+1. **Backend:** import the repository with **Root Directory** `backend` (preset **Express**). Connect Neon and redeploy as above.
+2. **Frontend:** import it again with **Root Directory** `frontend` (preset **Vite**) and set `VITE_API_URL=https://<backend-project>.vercel.app/api`. Vite inlines this value at build time, so redeploy after changing it. `frontend/vercel.json` provides the `index.html` fallback.
+3. **CORS:** in the backend project, set `FRONTEND_URL=https://<frontend-project>.vercel.app` (several origins can be comma-separated) and redeploy.
+
+Use each project's **production** domain (Settings → Domains). Per-deployment preview URLs are usually behind Vercel Authentication and are not in the CORS allowlist.
+
+#### Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| "The API at /api returned text/html instead of JSON" | The backend isn't deployed: `/api` is being served by the frontend. Under Settings → Build and Deployment, clear **Root Directory** (use `./`) and set **Framework Preset** to **Services**, then redeploy. |
+| Every path returns 404 | Same cause: the project's preset isn't **Services**. |
+| "DATABASE_URL is not set" | No database is connected, or it was connected after the last deployment. Connect Neon under Storage and redeploy. |
+| `self-signed certificate in certificate chain` | The database provider's certificate isn't publicly trusted. Use Neon, or supply the provider's CA certificate. |
+| Two-project setup: CORS error, or calls go to the wrong host | `VITE_API_URL` (frontend) or `FRONTEND_URL` (backend) is missing or doesn't match exactly. Fix it and redeploy that project. |
 
 ### Option C: Deploy with Docker
 
@@ -415,7 +435,8 @@ docker-compose up --build
 | `DATABASE_URL` | Yes      | —                         | PostgreSQL connection string       |
 | `PORT`         | No       | `5000`                    | Backend server port                |
 | `NODE_ENV`     | No       | `development`             | Environment mode                   |
-| `FRONTEND_URL` | No       | `http://localhost:5173`   | Allowed CORS origin                |
+| `FRONTEND_URL` | No       | `http://localhost:5173`   | Allowed CORS origin(s), comma-separated |
+| `VITE_API_URL` | No (frontend) | `/api` | Backend API base URL, read by the frontend at build time. Leave unset when the frontend and API share an origin (local dev via the Vite proxy, or a single Vercel project) |
 
 ## License
 
