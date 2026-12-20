@@ -33,6 +33,14 @@ export async function registerUser(email, password, fullName) {
     throw Object.assign(new Error('An account with this email already exists'), { statusCode: 409 });
   }
 
+  const existingName = await query(
+    'SELECT id FROM users WHERE LOWER(TRIM(full_name)) = LOWER($1)',
+    [trimmedName]
+  );
+  if (existingName.rows.length > 0) {
+    throw Object.assign(new Error('This username is already taken. Please choose a different name.'), { statusCode: 409 });
+  }
+
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
   const result = await query(
@@ -41,6 +49,21 @@ export async function registerUser(email, password, fullName) {
   );
 
   const user = result.rows[0];
+
+  // Auto-link any existing unlinked participants with this name
+  const unlinkedParticipants = await query(
+    `SELECT p.id FROM participants p
+     LEFT JOIN user_participants up ON up.participant_id = p.id
+     WHERE LOWER(TRIM(p.name)) = LOWER($1) AND up.participant_id IS NULL`,
+    [trimmedName]
+  );
+  for (const row of unlinkedParticipants.rows) {
+    await query(
+      'INSERT INTO user_participants (user_id, participant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      [user.id, row.id]
+    );
+  }
+
   const token = generateToken(user);
 
   return { user, token };

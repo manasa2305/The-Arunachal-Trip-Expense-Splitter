@@ -149,6 +149,11 @@ export async function initializeDatabase() {
     `);
 
     await query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS users_full_name_lower_idx
+      ON users (LOWER(TRIM(full_name)))
+    `);
+
+    await query(`
       CREATE TABLE IF NOT EXISTS user_participants (
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         participant_id INTEGER NOT NULL REFERENCES participants(id) ON DELETE CASCADE,

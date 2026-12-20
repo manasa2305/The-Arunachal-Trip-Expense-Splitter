@@ -37,7 +37,22 @@ export async function addParticipant(tripId, name) {
     'INSERT INTO participants (trip_id, name) VALUES ($1, $2) RETURNING *',
     [tripId, trimmedName]
   );
-  return result.rows[0];
+
+  const participant = result.rows[0];
+
+  // Auto-link to registered user with matching name
+  const matchingUser = await query(
+    'SELECT id FROM users WHERE LOWER(TRIM(full_name)) = LOWER($1)',
+    [trimmedName]
+  );
+  if (matchingUser.rows.length > 0) {
+    await query(
+      'INSERT INTO user_participants (user_id, participant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      [matchingUser.rows[0].id, participant.id]
+    );
+  }
+
+  return participant;
 }
 
 export async function removeParticipant(id) {
