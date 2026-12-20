@@ -5,13 +5,12 @@ import { formatRupees } from '../utils/format';
 import CreateTripForm from '../components/CreateTripForm';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { showToast } from '../components/Toast';
-import { MapPin, Users, Search, X, Sparkles, ArrowRight } from 'lucide-react';
+import { MapPin, Users, Search, X } from 'lucide-react';
 
 function HomePage() {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [loadingSample, setLoadingSample] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
@@ -41,19 +40,6 @@ function HomePage() {
     navigate(`/trip/${data.trip.id}`);
   }
 
-  async function handleLoadSample() {
-    setLoadingSample(true);
-    try {
-      const data = await api.loadSampleTrip();
-      showToast('Sample trip loaded with 4 participants and 3 expenses');
-      navigate(`/trip/${data.trip.id}`);
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      setLoadingSample(false);
-    }
-  }
-
   return (
     <div className="home-page">
       <section className="hero-section">
@@ -62,14 +48,6 @@ function HomePage() {
       </section>
 
       <CreateTripForm onTripCreated={handleTripCreated} />
-
-      <div className="sample-trip-section">
-        <button className="btn btn-secondary" onClick={handleLoadSample} disabled={loadingSample}>
-          <Sparkles size={15} />
-          {loadingSample ? 'Loading...' : 'Load Sample Trip'}
-        </button>
-        <span className="sample-hint">Load the PDF worked example with pre-filled data</span>
-      </div>
 
       {error && (
         <div className="error-banner">
@@ -90,7 +68,7 @@ function HomePage() {
             </svg>
           </div>
           <h3>No trips yet</h3>
-          <p>Create your first trip above or load the sample to get started!</p>
+          <p>Create your first trip above to get started!</p>
         </div>
       ) : (
         <>

@@ -779,6 +779,10 @@ h4 {
   margin-bottom: 1rem;
 }
 
+.create-trip-form .form-row {
+  margin-bottom: 0.5rem;
+}
+
 .form-row {
   display: flex;
   gap: 1rem;
@@ -788,6 +792,13 @@ h4 {
 .form-row .form-group {
   flex: 1;
   margin-bottom: 0;
+  position: relative;
+}
+
+.form-row .form-group .field-error {
+  position: absolute;
+  bottom: -1.25rem;
+  left: 0;
 }
 
 .form-row-2col {
@@ -806,19 +817,6 @@ h4 {
   display: flex;
   gap: 0.75rem;
   margin-top: 1.25rem;
-}
-
-/* === Sample Trip Section === */
-.sample-trip-section {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-}
-
-.sample-hint {
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
 }
 
 /* === Home Actions === */
@@ -2153,11 +2151,6 @@ select:focus-visible {
   .trip-header-actions .btn {
     width: 100%;
     justify-content: center;
-  }
-
-  .sample-trip-section {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .app-main {

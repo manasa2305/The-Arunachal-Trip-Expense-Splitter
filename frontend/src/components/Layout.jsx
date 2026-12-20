@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../context/AuthContext';
-import { Moon, Sun, LogIn, LogOut, UserCircle } from 'lucide-react';
+import { Moon, Sun, LogOut, UserCircle } from 'lucide-react';
 
 function Layout({ children }) {
   const { theme, toggleTheme } = useTheme();
@@ -28,7 +28,7 @@ function Layout({ children }) {
               <button className="theme-toggle" onClick={toggleTheme} aria-label="Toggle dark mode">
                 {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
               </button>
-              {isAuthenticated ? (
+              {isAuthenticated && (
                 <div className="user-menu">
                   <span className="user-name">
                     <UserCircle size={16} />
@@ -38,10 +38,6 @@ function Layout({ children }) {
                     <LogOut size={16} />
                   </button>
                 </div>
-              ) : (
-                <Link to="/auth" className="btn-icon" aria-label="Sign in" title="Sign in">
-                  <LogIn size={16} />
-                </Link>
               )}
             </div>
           </div>
