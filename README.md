@@ -1,38 +1,54 @@
 # TripTally
 
-A full-stack web application for tracking shared trip expenses, calculating balances, and determining minimum-transfer settlements. Built for the CodeChef VIT Chennai Web Development Recruitment Task.
+A full-stack web application for tracking shared trip expenses, calculating balances, and determining minimum-transfer settlements. Built with user authentication and privacy — each user only sees trips they created or were added to.
+
+**Live Demo:** [the-arunachal-trip-expense-splitter.vercel.app](https://the-arunachal-trip-expense-splitter.vercel.app/)
 
 ## Features
 
+### Authentication & Privacy
+- **User Registration & Login** — Secure authentication with bcrypt password hashing (12 salt rounds) and JWT tokens (7-day expiry)
+- **Unique Usernames** — Each user registers with a unique full name (case-insensitive), which serves as their identity across trips
+- **Trip Privacy** — Users only see trips they created or were added to as participants. No public trip listing.
+- **Auto-Linking** — When a participant is added by name, the system automatically links them to a registered user with that name. When a new user registers, any existing unlinked participants with their name are automatically linked.
+- **Login-First Flow** — Unauthenticated visitors are redirected to the login page. All trip data is behind authentication.
+
+### Expense Management
 - **Trip Management** — Create, view, update, and delete trips with destinations
-- **Participant Tracking** — Add and remove friends from each trip
+- **Participant Tracking** — Add and remove friends from each trip. Adding a participant by name auto-links them if they have an account.
 - **Flexible Expense Splitting**
-  - **Equal Split** — Divide evenly among all participants
+  - **Equal Split** — Divide evenly among all participants with remainder paise distributed fairly
   - **Subset Split** — Split among selected participants only
   - **Itemized Split** — Restaurant bills with per-item assignment and proportional GST/tax calculation
+- **Coupon / Cashback** — Apply coupon codes with cashback amounts that reduce effective expense totals and recalculate all shares proportionally
+
+### Financial Dashboard
 - **Balance Dashboard** — Real-time summary showing who paid what, who owes whom, and net balances
 - **Data Visualizations** — Recharts-powered bar chart (Paid vs Actual Share) and donut chart (Expense Breakdown)
 - **Minimum-Transfer Settlement** — Greedy algorithm to minimize the number of payments needed to settle up
 - **Settlement Tracking** — Record partial and full payments with overpayment prevention
 - **UPI Payment Links** — Generate UPI deep links to pay the exact settlement amount
-- **Coupon / Cashback** — Apply coupon codes with cashback amounts that reduce effective expense totals and recalculate all shares proportionally
+
+### Technical Highlights
 - **Integer Arithmetic** — All monetary values stored in paise (1 rupee = 100 paise) to avoid floating-point errors
 - **Dark Mode** — Toggle between light and dark themes with localStorage persistence
 - **CSV Export** — Download trip expenses and balances as a CSV file
-- **Sample Data Seeding** — One-click demo with the PDF worked example (4 friends, 3 expenses, 3 settlements)
-- **Automated Tests** — 70 tests covering financial utilities, cashback calculations, settlement algorithm, and full API integration
+- **Serverless-Ready** — Advisory locking (`pg_advisory_xact_lock`) for safe concurrent table creation on Vercel cold starts
+- **Responsive Design** — Mobile-first layout with bottom navigation on small screens
 
 ## Tech Stack
 
-| Layer     | Technology                          |
-|-----------|-------------------------------------|
-| Frontend  | React 19, Vite 8, React Router 7   |
-| Icons     | Lucide React                        |
-| Charts    | Recharts 3                          |
-| Backend   | Node.js, Express 5                  |
-| Database  | PostgreSQL 16+                      |
-| Testing   | Vitest 5, Supertest 7               |
-| Styling   | Vanilla CSS (custom properties, dark mode) |
+| Layer          | Technology                                |
+|----------------|-------------------------------------------|
+| Frontend       | React 19, Vite 8, React Router 7         |
+| Icons          | Lucide React                              |
+| Charts         | Recharts 3                                |
+| Backend        | Node.js, Express 5                        |
+| Database       | PostgreSQL 16+                            |
+| Authentication | bcrypt (password hashing), jsonwebtoken (JWT) |
+| Testing        | Vitest 5, Supertest 7                     |
+| Styling        | Vanilla CSS (custom properties, dark mode)|
+| Deployment     | Vercel (Services) + Neon (PostgreSQL)     |
 
 ## Project Structure
 
@@ -40,31 +56,99 @@ A full-stack web application for tracking shared trip expenses, calculating bala
 ├── backend/
 │   ├── src/
 │   │   ├── config/          # Database connection & table initialization
-│   │   ├── controllers/     # Route handlers (trip, expense, balance, settlement, seed)
-│   │   ├── middleware/       # Error handler, request validation
+│   │   ├── controllers/     # Route handlers (trip, expense, balance, settlement, auth, invite)
+│   │   ├── middleware/       # Auth (JWT verification), authorization (trip membership), error handler
 │   │   ├── routes/           # Express route definitions
-│   │   ├── services/         # Business logic (expense splitting, settlements, balances)
+│   │   ├── services/         # Business logic (expense splitting, settlements, balances, auth, invites)
 │   │   ├── utils/            # Paise arithmetic utilities
 │   │   ├── app.js            # Express app setup
 │   │   └── server.js         # Server entry point
 │   └── tests/                # Vitest test suites
 ├── frontend/
 │   ├── src/
-│   │   ├── components/       # React components (forms, dashboard, charts, panels)
-│   │   ├── pages/            # Page-level components (HomePage, TripPage)
-│   │   ├── services/         # API client (Fetch wrapper)
-│   │   ├── styles/           # Global CSS
+│   │   ├── components/       # React components (forms, dashboard, charts, panels, Layout)
+│   │   ├── context/          # AuthContext (login state, token management)
+│   │   ├── hooks/            # Custom hooks (useTheme)
+│   │   ├── pages/            # Page components (HomePage, TripPage, AuthPage, NotFoundPage)
+│   │   ├── services/         # API client with JWT token injection
+│   │   ├── styles/           # Global CSS (purple fintech theme)
 │   │   ├── utils/            # Formatting helpers
-│   │   ├── App.jsx           # Router setup
+│   │   ├── App.jsx           # Router setup with ProtectedRoute
 │   │   └── main.jsx          # Entry point
 │   ├── index.html
-│   └── vercel.json           # SPA fallback (two-project Vercel setup)
-├── database/
-│   ├── schema.sql            # Full database schema (8 tables)
-│   └── seed.sql              # Sample seed data
+│   └── vercel.json           # SPA fallback
 ├── vercel.json               # Vercel Services config (single-project deploy)
 └── .env.example              # Environment variable template
 ```
+
+## How It Works
+
+### Authentication Flow
+
+1. **Registration** — User provides a unique name, email, and password (minimum 6 characters). The password is hashed using bcrypt with 12 salt rounds and stored in PostgreSQL. A JWT token valid for 7 days is generated and returned to the client. During registration, the system also checks if any existing trip participants (added by name in other users' trips) match the new user's name and automatically links them — so the new user immediately sees trips they were already added to.
+
+2. **Login** — The email is looked up in the database. If found, the provided password is compared against the stored bcrypt hash. On success, a JWT containing the user's ID, email, and name is returned. The frontend stores this token in `localStorage` and attaches it as a `Bearer` token in the `Authorization` header on every API request.
+
+3. **Route Protection** — On the frontend, a `ProtectedRoute` wrapper component checks authentication state. If no valid token exists, the user is redirected to `/auth` (login page). On the backend, two middleware functions handle authentication:
+   - `optionalAuth` — Decodes the JWT if present but doesn't reject requests without one (used for backward compatibility)
+   - `authenticateToken` — Requires a valid JWT and returns 401 if missing, invalid, or expired
+
+### Trip Privacy Model
+
+The privacy model ensures strict data isolation between users:
+
+- The `user_participants` table is the bridge between user accounts and trip participants. A user can only see a trip if at least one participant in that trip is linked to their user ID in this table.
+- **Creating a trip** — The logged-in user is automatically added as a participant and linked via `user_participants`. The trip immediately appears in their list.
+- **Adding participants** — When you add a participant by name (e.g., "Priya"), the system queries the `users` table for a registered user with that name (case-insensitive match). If found, it creates a `user_participants` entry linking that user to the new participant. That user will then see the trip in their trip list when they log in.
+- **New user registration** — When someone registers with a name that matches existing unlinked participants across any trips, those participants are automatically linked to the new account. This handles the case where a trip creator adds friends by name before those friends have registered.
+- **Trip list query** — The `getAllTrips(userId)` function joins `trips → participants → user_participants` and filters by the logged-in user's ID, returning only trips they're linked to.
+- **Trip access check** — The `requireTripMembership` middleware performs the same join check before allowing access to any trip-specific endpoint. Non-members receive a 403 error.
+
+### Expense Calculation Logic
+
+All money is stored as **integer paise** (1 rupee = 100 paise) to eliminate floating-point rounding errors that plague financial calculations.
+
+**Equal Split:** The total amount in paise is divided by the number of participants using integer division. The remainder (e.g., 1000 paise ÷ 3 = 333 each with 1 remainder) is distributed one paise at a time to participants in order, ensuring every paise is accounted for and the shares sum exactly to the total.
+
+**Subset Split:** Identical to equal split, but only among the selected subset of participants. Unselected participants owe nothing for this expense.
+
+**Itemized Split:** Each menu item has a base price and a tax rate. The tax is calculated per item:
+```
+tax_amount_paise = round(base_amount_paise × tax_rate / 100)
+final_amount_paise = base_amount_paise + tax_amount_paise
+```
+Each item is assigned to specific participants. Their share is `round(item_final_amount / number_of_sharers)`. The total expense is the sum of all items' final amounts.
+
+**Coupons & Cashback:** An expense can carry a coupon code and cashback amount (in paise). The cashback is subtracted from the total to calculate the effective amount. All share calculations use this effective amount, so the discount benefits all sharers proportionally.
+
+### Balance Calculation
+
+For each participant in a trip, the system computes:
+- **Total Paid** — Sum of `total_amount_paise` across all expenses where they are the payer
+- **Total Owed** — Sum of their `share_amount_paise` across all expense shares
+- **Net Balance** = Total Paid − Total Owed
+
+A **positive** balance means the person overpaid relative to their share — others owe them money. A **negative** balance means they underpaid — they owe money to others.
+
+### Minimum-Transfer Settlement Algorithm
+
+Given N participants with varying balances, a naive approach could require up to N×(N-1) transfers. The greedy algorithm minimizes this:
+
+1. Separate participants into **creditors** (positive balance, are owed money) and **debtors** (negative balance, owe money).
+2. Sort creditors descending by amount owed to them, debtors descending by amount they owe.
+3. Match the largest debtor with the largest creditor.
+4. The transfer amount is `min(|debt|, credit)`.
+5. After each transfer, one or both parties are fully settled. Remove settled parties and repeat.
+6. This produces **at most N-1 transfers** instead of potentially N² transfers.
+
+### Settlement Tracking
+
+Each suggested transfer becomes a settlement record with status tracking:
+- **Pending** — No payments recorded yet
+- **Partial** — Some payment made, but balance remains
+- **Paid** — Total payments equal or exceed the settlement amount; a `paid_at` timestamp is recorded
+
+Each payment is tracked with amount, date, and optional note. The system prevents overpayment by validating against the remaining balance. Fully settled records move out of the active settlement view.
 
 ## Prerequisites
 
@@ -79,7 +163,6 @@ A full-stack web application for tracking shared trip expenses, calculating bala
 ```bash
 git clone https://github.com/manasa2305/The-Arunachal-Trip-Expense-Splitter.git
 cd The-Arunachal-Trip-Expense-Splitter
-
 ```
 
 ### 2. Set Up PostgreSQL
@@ -100,13 +183,19 @@ GRANT ALL ON SCHEMA public TO appuser;
 cp .env.example backend/.env
 ```
 
-Edit `backend/.env` with your database credentials:
+Edit `backend/.env`:
 
 ```
 DATABASE_URL=postgresql://appuser:your_password_here@localhost:5432/triptally
 PORT=5000
 NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
+JWT_SECRET=your_random_secret_key_here
+```
+
+Generate a secure JWT_SECRET:
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ```
 
 ### 4. Install Dependencies
@@ -125,7 +214,7 @@ cd backend
 npm start
 ```
 
-The backend automatically creates all database tables on first startup.
+The backend automatically creates all 11 database tables on first startup using advisory locking for safe concurrent initialization.
 
 **Terminal 2 — Frontend (port 5173):**
 
@@ -138,15 +227,7 @@ npm run dev
 
 Navigate to [http://localhost:5173](http://localhost:5173)
 
-### 7. Load Sample Data (Optional)
-
-Click the "Load Sample Trip" button on the homepage, or call the API directly:
-
-```bash
-curl -X POST http://localhost:5000/api/trips/seed-sample
-```
-
-This creates the PDF worked example: 4 friends (Aarav, Bhavya, Charan, Diya) with 3 expenses totaling Rs 2,410.00.
+You'll see the login page. Register a new account to get started, then create your first trip.
 
 ## API Reference
 
@@ -154,99 +235,128 @@ Base URL: `http://localhost:5000/api`
 
 ### Health Check
 
-| Method | Endpoint      | Description          |
-|--------|---------------|----------------------|
-| GET    | `/health`     | Server health status |
+| Method | Endpoint  | Description          |
+|--------|-----------|----------------------|
+| GET    | `/health` | Server health status |
+
+### Authentication
+
+| Method | Endpoint         | Auth     | Description              |
+|--------|------------------|----------|--------------------------|
+| POST   | `/auth/register` | None     | Register a new account   |
+| POST   | `/auth/login`    | None     | Login and receive JWT    |
+| GET    | `/auth/profile`  | Required | Get current user profile |
+| PUT    | `/auth/password` | Required | Change password          |
 
 ### Trips
 
-| Method | Endpoint              | Description                |
-|--------|-----------------------|----------------------------|
-| GET    | `/trips`              | List all trips             |
-| POST   | `/trips`              | Create a new trip          |
-| GET    | `/trips/:tripId`      | Get trip details           |
-| PUT    | `/trips/:tripId`      | Update trip name/destination |
-| DELETE | `/trips/:tripId`      | Delete a trip and all data |
-| POST   | `/trips/seed-sample`  | Seed the PDF worked example |
+| Method | Endpoint              | Auth     | Description                  |
+|--------|-----------------------|----------|------------------------------|
+| GET    | `/trips`              | Required | List user's trips            |
+| POST   | `/trips`              | Required | Create a trip (auto-links creator) |
+| GET    | `/trips/:tripId`      | Required | Get trip details (members only) |
+| PUT    | `/trips/:tripId`      | Required | Update trip (members only)   |
+| DELETE | `/trips/:tripId`      | Required | Delete trip (members only)   |
 
 ### Participants
 
-| Method | Endpoint                                 | Description            |
-|--------|------------------------------------------|------------------------|
-| GET    | `/trips/:tripId/participants`            | List trip participants |
-| POST   | `/trips/:tripId/participants`            | Add a participant      |
-| DELETE | `/trips/:tripId/participants/:id`        | Remove a participant   |
+| Method | Endpoint                          | Auth     | Description                        |
+|--------|-----------------------------------|----------|------------------------------------|
+| GET    | `/trips/:tripId/participants`     | Required | List trip participants             |
+| POST   | `/trips/:tripId/participants`     | Required | Add a participant (auto-links user)|
+| DELETE | `/trips/:tripId/participants/:id` | Required | Remove a participant               |
 
 ### Expenses
 
-| Method | Endpoint                                | Description            |
-|--------|-----------------------------------------|------------------------|
-| GET    | `/trips/:tripId/expenses`               | List trip expenses     |
-| GET    | `/trips/:tripId/expenses/:id`           | Get expense details    |
-| POST   | `/trips/:tripId/expenses`               | Add an expense         |
-| PUT    | `/trips/:tripId/expenses/:id`           | Update an expense      |
-| DELETE | `/trips/:tripId/expenses/:id`           | Delete an expense      |
+| Method | Endpoint                        | Auth     | Description          |
+|--------|---------------------------------|----------|----------------------|
+| GET    | `/trips/:tripId/expenses`       | Required | List trip expenses   |
+| GET    | `/trips/:tripId/expenses/:id`   | Required | Get expense details  |
+| POST   | `/trips/:tripId/expenses`       | Required | Add an expense       |
+| PUT    | `/trips/:tripId/expenses/:id`   | Required | Update an expense    |
+| DELETE | `/trips/:tripId/expenses/:id`   | Required | Delete an expense    |
 
 ### Balances
 
-| Method | Endpoint                        | Description                       |
-|--------|---------------------------------|-----------------------------------|
-| GET    | `/trips/:tripId/balances`       | Get per-participant balance summary |
+| Method | Endpoint                  | Auth     | Description                         |
+|--------|---------------------------|----------|-------------------------------------|
+| GET    | `/trips/:tripId/balances` | Required | Get per-participant balance summary |
 
 ### Settlements
 
-| Method | Endpoint                                      | Description                     |
-|--------|-----------------------------------------------|---------------------------------|
-| GET    | `/settlements/:tripId`                        | List settlements for a trip     |
-| GET    | `/settlements/:tripId/suggestions`            | Get minimum-transfer suggestions |
-| POST   | `/settlements/:tripId`                        | Record a new settlement         |
-| POST   | `/settlements/:tripId/payments/:settlementId` | Record a partial/full payment   |
+| Method | Endpoint                                      | Auth     | Description                       |
+|--------|-----------------------------------------------|----------|-----------------------------------|
+| GET    | `/settlements/:tripId`                        | Required | List settlements for a trip       |
+| GET    | `/settlements/:tripId/suggestions`            | Required | Get minimum-transfer suggestions  |
+| POST   | `/settlements/:tripId`                        | Required | Record a new settlement           |
+| POST   | `/settlements/:tripId/payments/:settlementId` | Required | Record a partial/full payment     |
 
-### Example: Add an Equal-Split Expense
+### Membership / Invites
 
-```bash
-curl -X POST http://localhost:5000/api/trips/1/expenses \
-  -H "Content-Type: application/json" \
-  -d '{
-    "description": "Sumo Cab",
-    "payer_id": 2,
-    "total_amount": 900,
-    "split_type": "equal"
-  }'
-```
+| Method | Endpoint                               | Auth     | Description                        |
+|--------|----------------------------------------|----------|------------------------------------|
+| GET    | `/membership/my-trips`                 | Required | List trips linked to user          |
+| POST   | `/membership/redeem`                   | Required | Redeem an invite code              |
+| POST   | `/membership/trips/:tripId/invite/:participantId` | Required | Generate invite for participant |
+| POST   | `/membership/trips/:tripId/invite-all` | Required | Generate invites for all           |
+| GET    | `/membership/trips/:tripId/invites`    | Required | List invites for a trip            |
+| GET    | `/membership/trips/:tripId/linked`     | Required | List linked participants           |
+| DELETE | `/membership/invites/:inviteId`        | Required | Revoke an invite                   |
 
-### Example: Add an Itemized Expense
+## Database Schema
 
-```bash
-curl -X POST http://localhost:5000/api/trips/1/expenses \
-  -H "Content-Type: application/json" \
-  -d '{
-    "description": "Restaurant Bill",
-    "payer_id": 3,
-    "total_amount": 1110,
-    "split_type": "itemized",
-    "items": [
-      {
-        "item_name": "Thukpa",
-        "base_amount": 600,
-        "tax_rate": 5,
-        "participant_ids": [1, 2]
-      },
-      {
-        "item_name": "Special Platter",
-        "base_amount": 400,
-        "tax_rate": 18,
-        "participant_ids": [3, 4]
-      },
-      {
-        "item_name": "Bottled Water",
-        "base_amount": 8,
-        "tax_rate": 0,
-        "participant_ids": [1, 2, 3, 4]
-      }
-    ]
-  }'
-```
+11 tables with referential integrity, check constraints, and unique indexes:
+
+- **users** — User accounts (email unique, full_name unique case-insensitive, bcrypt password hash)
+- **user_participants** — Links user accounts to trip participants (the bridge that controls trip visibility)
+- **trip_invites** — Invite codes for linking participants to user accounts (32-char hex, single-use)
+- **trips** — Trip metadata (name, destination)
+- **participants** — People in each trip (unique name per trip)
+- **expenses** — Expense records with split type (equal/subset/itemized), coupon, and cashback
+- **expense_shares** — Computed per-participant share amounts in paise
+- **expense_items** — Individual items in itemized expenses with base amount and tax rate
+- **item_participants** — Which participants share each item and their share amount
+- **settlements** — Settlement records with status (pending/partial/paid) and payment tracking
+- **settlement_payments** — Individual payment records against settlements
+
+All monetary values are stored as integers in paise (1 rupee = 100 paise) to avoid floating-point rounding errors.
+
+## Deployment on Vercel + Neon
+
+The root `vercel.json` uses Vercel Services to deploy both frontend and backend as one project on one domain:
+
+- `/api/*` routes to the Express backend (runs as a Vercel Function)
+- All other paths serve the Vite frontend with SPA fallback
+
+### Steps
+
+1. Import the repository on [vercel.com/new](https://vercel.com/new)
+2. Set **Root Directory** as `./` and **Framework Preset** to **Services**
+3. Deploy the project
+4. Connect a Neon PostgreSQL database under **Storage → Create Database → Neon**
+5. Add the `JWT_SECRET` environment variable under **Settings → Environment Variables**
+6. **Redeploy** the project (environment variables only apply to new deployments)
+
+### Environment Variables
+
+| Variable       | Required     | Default                 | Description                                              |
+|----------------|--------------|-------------------------|----------------------------------------------------------|
+| `DATABASE_URL` | Yes          | —                       | PostgreSQL connection string                             |
+| `JWT_SECRET`   | Yes          | —                       | Secret key for signing JWT tokens                        |
+| `PORT`         | No           | `5000`                  | Backend server port                                      |
+| `NODE_ENV`     | No           | `development`           | Environment mode                                         |
+| `FRONTEND_URL` | No           | `http://localhost:5173`  | Allowed CORS origin(s), comma-separated                  |
+| `VITE_API_URL` | No (frontend)| `/api`                  | Backend API base URL (leave unset when sharing an origin)|
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| "DATABASE_URL is not set" | No database connected, or connected after last deploy. Connect Neon and redeploy. |
+| "JWT_SECRET environment variable is not set" | Add JWT_SECRET in Vercel Settings → Environment Variables and redeploy. |
+| Login/Register returns 500 | JWT_SECRET is likely missing. Add it and redeploy. |
+| "You are not a member of this trip" | You're trying to access a trip you weren't added to. The trip creator or a member must add you by name. |
+| "This username is already taken" | Another account exists with that name. Choose a different name. |
 
 ## Running Tests
 
@@ -254,189 +364,6 @@ curl -X POST http://localhost:5000/api/trips/1/expenses \
 cd backend
 npm test
 ```
-
-This runs 70 tests across 4 test suites:
-
-| Test File                        | Tests | Coverage                                      |
-|----------------------------------|-------|-----------------------------------------------|
-| `paise.test.js`                  | 22    | Financial utilities (conversion, splitting, tax) |
-| `cashback.test.js`               | 10    | Cashback calculations (equal, subset, itemized, edge cases) |
-| `settlement-algorithm.test.js`   | 7     | Minimum-transfer greedy algorithm              |
-| `api.test.js`                    | 31    | Full REST API integration (CRUD, balances, settlements) |
-
-## Database Schema
-
-8 tables with referential integrity and check constraints:
-
-- **trips** — Trip metadata (name, destination)
-- **participants** — People in each trip (unique per trip)
-- **expenses** — Expense records with split type (equal/subset/itemized)
-- **expense_shares** — Computed per-participant share amounts
-- **expense_items** — Individual items in itemized expenses
-- **item_participants** — Which participants share each item
-- **settlements** — Settlement records (pending/partial/paid)
-- **settlement_payments** — Payment history with overpayment prevention
-
-All monetary values are stored as integers in paise (1 rupee = 100 paise) to avoid floating-point rounding errors.
-
-## The PDF Worked Example
-
-The seed data recreates the exact scenario from the assignment PDF:
-
-**4 Friends:** Aarav, Bhavya, Charan, Diya
-
-| Expense                   | Paid By | Amount    | Split Type |
-|---------------------------|---------|-----------|------------|
-| Shared Sumo Cab           | Bhavya  | Rs 900.00  | Subset     |
-| Tawang Roadside Momos     | Aarav   | Rs 400.00  | Equal      |
-| Bomdila Restaurant        | Charan  | Rs 1,110.00 | Itemized   |
-
-**Total Trip Cost:** Rs 2,410.00
-
-**Minimum Settlements (3 transfers):**
-- Diya pays Charan Rs 498.00
-- Diya pays Bhavya Rs 288.00
-- Diya pays Aarav Rs 88.00
-
-## Deployment
-
-### Option A: Deploy on Render (Recommended for Free Tier)
-
-#### Backend (Web Service)
-
-1. Push your code to GitHub
-2. Go to [render.com](https://render.com) and create a **New Web Service**
-3. Connect your GitHub repository
-4. Configure:
-   - **Root Directory:** `backend`
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Environment Variables:**
-     - `DATABASE_URL` — Your PostgreSQL connection string
-     - `PORT` — `5000`
-     - `NODE_ENV` — `production`
-     - `FRONTEND_URL` — Your frontend URL (for CORS)
-
-#### Database (PostgreSQL)
-
-1. On Render, create a **New PostgreSQL** instance
-2. Copy the **Internal Database URL** into the backend's `DATABASE_URL` environment variable
-3. Tables are created automatically on first server start
-
-#### Frontend (Static Site)
-
-1. On Render, create a **New Static Site**
-2. Connect the same repository
-3. Configure:
-   - **Root Directory:** `frontend`
-   - **Build Command:** `npm install && npm run build`
-   - **Publish Directory:** `dist`
-4. Add a **Rewrite Rule:** `/*` to `/index.html` (for client-side routing)
-5. Set the environment variable `VITE_API_URL` to your backend URL followed by `/api` (e.g. `https://your-backend.onrender.com/api`)
-
-### Option B: Deploy on Vercel + Neon (single project)
-
-The root `vercel.json` uses [Vercel Services](https://vercel.com/docs/services) (beta) to deploy both apps as **one** Vercel project on one domain:
-
-- `/api/*` goes to the Express backend, which runs as a single Vercel Function.
-- Every other path goes to the Vite frontend, with a fallback to `index.html` so routes like `/trip/1` work on refresh.
-
-Because the frontend and API share an origin, there is no CORS setup and no `VITE_API_URL` to set.
-
-> **Note:** Tables are created automatically on the first API request after the database is connected (on Vercel, `server.js` doesn't run, so the backend does this on first use). There is no SQL to run by hand.
-
-#### 1. Import the project
-
-1. On [vercel.com/new](https://vercel.com/new), import this repository.
-2. Leave **Root Directory** as `./` and set **Application Preset** to **Services**. Vercel reads the service definitions from `vercel.json`.
-3. Deploy. No environment variables are needed for the first deployment: `https://<project>.vercel.app/api/health` should return `{"status":"ok"}` and the site should load. Data appears once the database is connected.
-
-#### 2. Connect the database (Neon)
-
-1. In the project, open **Storage → Create Database → Neon** and connect it to all environments. This adds a pooled `DATABASE_URL`, which the backend already reads.
-2. **Redeploy** the project. Environment variables only apply to new deployments.
-3. Open the site. The first request creates the tables, so the trip list loads (empty). Click **Load Sample Trip**, open the trip and refresh the page.
-
-Keep `sslmode=require` in the connection string: `pg` then verifies the database's TLS certificate, which Neon's certificates pass. Providers whose certificates aren't publicly trusted (such as Supabase's pooler) fail this check with `self-signed certificate in certificate chain`.
-
-#### Alternative: two separate Vercel projects
-
-Use this if you want to deploy or roll back the frontend and backend independently.
-
-1. **Backend:** import the repository with **Root Directory** `backend` (preset **Express**). Connect Neon and redeploy as above.
-2. **Frontend:** import it again with **Root Directory** `frontend` (preset **Vite**) and set `VITE_API_URL=https://<backend-project>.vercel.app/api`. Vite inlines this value at build time, so redeploy after changing it. `frontend/vercel.json` provides the `index.html` fallback.
-3. **CORS:** in the backend project, set `FRONTEND_URL=https://<frontend-project>.vercel.app` (several origins can be comma-separated) and redeploy.
-
-Use each project's **production** domain (Settings → Domains). Per-deployment preview URLs are usually behind Vercel Authentication and are not in the CORS allowlist.
-
-#### Troubleshooting
-
-| Symptom | Fix |
-|---------|-----|
-| "The API at /api returned text/html instead of JSON" | The backend isn't deployed: `/api` is being served by the frontend. Under Settings → Build and Deployment, clear **Root Directory** (use `./`) and set **Framework Preset** to **Services**, then redeploy. |
-| Every path returns 404 | Same cause: the project's preset isn't **Services**. |
-| "DATABASE_URL is not set" | No database is connected, or it was connected after the last deployment. Connect Neon under Storage and redeploy. |
-| `self-signed certificate in certificate chain` | The database provider's certificate isn't publicly trusted. Use Neon, or supply the provider's CA certificate. |
-| Two-project setup: CORS error, or calls go to the wrong host | `VITE_API_URL` (frontend) or `FRONTEND_URL` (backend) is missing or doesn't match exactly. Fix it and redeploy that project. |
-
-### Option C: Deploy with Docker
-
-Create a `docker-compose.yml` at the project root:
-
-```yaml
-version: '3.8'
-
-services:
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: triptally
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: your_password_here
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
-    ports:
-      - "5432:5432"
-
-  backend:
-    build: ./backend
-    environment:
-      DATABASE_URL: postgresql://appuser:your_password_here@db:5432/triptally
-      PORT: 5000
-      NODE_ENV: production
-      FRONTEND_URL: http://localhost:5173
-    ports:
-      - "5000:5000"
-    depends_on:
-      - db
-
-  frontend:
-    build: ./frontend
-    ports:
-      - "5173:80"
-    depends_on:
-      - backend
-
-volumes:
-  pgdata:
-```
-
-Then run:
-
-```bash
-docker-compose up --build
-```
-
-### Environment Variables Reference
-
-| Variable       | Required | Default                   | Description                        |
-|----------------|----------|---------------------------|------------------------------------|
-| `DATABASE_URL` | Yes      | —                         | PostgreSQL connection string       |
-| `PORT`         | No       | `5000`                    | Backend server port                |
-| `NODE_ENV`     | No       | `development`             | Environment mode                   |
-| `FRONTEND_URL` | No       | `http://localhost:5173`   | Allowed CORS origin(s), comma-separated |
-| `VITE_API_URL` | No (frontend) | `/api` | Backend API base URL, read by the frontend at build time. Leave unset when the frontend and API share an origin (local dev via the Vite proxy, or a single Vercel project) |
 
 ## License
 
