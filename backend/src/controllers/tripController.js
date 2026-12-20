@@ -31,6 +31,11 @@ export async function createTrip(req, res, next) {
     }
 
     const trip = await tripService.createTrip(name, destination);
+
+    if (req.user) {
+      await tripService.linkCreatorToTrip(trip.id, req.user.id, req.user.full_name);
+    }
+
     res.status(201).json({ trip });
   } catch (err) {
     next(err);

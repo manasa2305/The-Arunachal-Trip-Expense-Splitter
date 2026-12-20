@@ -48,6 +48,20 @@ export async function createTrip(name, destination) {
   return result.rows[0];
 }
 
+export async function linkCreatorToTrip(tripId, userId, userName) {
+  const participant = await query(
+    'INSERT INTO participants (trip_id, name) VALUES ($1, $2) RETURNING *',
+    [tripId, userName]
+  );
+
+  await query(
+    'INSERT INTO user_participants (user_id, participant_id) VALUES ($1, $2)',
+    [userId, participant.rows[0].id]
+  );
+
+  return participant.rows[0];
+}
+
 export async function updateTrip(id, name, destination) {
   const trip = await getTripById(id);
   if (!trip) {
